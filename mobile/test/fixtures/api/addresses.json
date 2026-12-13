@@ -1,0 +1,20 @@
+[
+  {
+    "id": "5f0ff78e-0001-4f4a-836d-e9e888ca7bd7",
+    "area": {
+      "id": "area-aswan-city-centre",
+      "name": {
+        "ar": "وسط مدينة أسوان",
+        "en": "Aswan City Centre"
+      },
+      "slug": "aswan-city-centre"
+    },
+    "label": null,
+    "details": "Building 4, second floor",
+    "landmark": "Near the mosque",
+    "location": {
+      "latitude": 24.0889,
+      "longitude": 32.8998
+    }
+  }
+]

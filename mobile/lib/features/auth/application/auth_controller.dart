@@ -1,11 +1,12 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/network/api_exception.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_models.dart';
 
-enum AuthStatus { restoring, signedOut, signedIn }
+enum AuthStatus { restoring, signedOut, signedIn, offline }
 
-/// Session state for the app: which local account (if any) is signed in on this device.
+/// Session state for the app: which Supabase account (if any) is signed in on this device.
 class AuthController extends ChangeNotifier {
   AuthController({required AuthRepository repository})
     // Named parameters cannot be private field formals, so assign them here.
@@ -30,6 +31,15 @@ class AuthController extends ChangeNotifier {
     try {
       _onboardingSeen = await _repository.onboardingSeen();
       _apply(await _repository.currentUser(renew: true));
+    } on ApiException catch (e) {
+      // Signed in but unreachable: say so instead of showing the sign-in screen.
+      if (e.code == ApiException.network) {
+        _user = null;
+        _status = AuthStatus.offline;
+        notifyListeners();
+      } else {
+        _apply(null);
+      }
     } catch (_) {
       _apply(null);
     }
@@ -44,38 +54,63 @@ class AuthController extends ChangeNotifier {
   Future<void> register({
     required String name,
     required String phone,
+    required String email,
     required String password,
     required AccountType type,
   }) async => _apply(
     await _repository.register(
       name: name,
       phone: phone,
+      email: email,
       password: password,
       type: type,
     ),
   );
 
   Future<void> signIn({
-    required String phone,
+    required String email,
     required String password,
   }) async =>
-      _apply(await _repository.signIn(phone: phone, password: password));
+      _apply(await _repository.signIn(email: email, password: password));
+
+  Future<void> sendPasswordReset(String email) =>
+      _repository.sendPasswordReset(email);
 
   Future<bool> hasAdmin() => _repository.hasAdmin();
 
   Future<void> setupAdmin({
     required String name,
     required String phone,
+    required String email,
     required String password,
+    required String code,
   }) async => _apply(
-    await _repository.setupAdmin(name: name, phone: phone, password: password),
+    await _repository.setupAdmin(
+      name: name,
+      phone: phone,
+      email: email,
+      password: password,
+      code: code,
+    ),
   );
 
   Future<AppUser> createAdmin({
     required String name,
     required String phone,
+    required String email,
     required String password,
-  }) => _repository.createAdmin(name: name, phone: phone, password: password);
+  }) => _repository.createAdmin(
+    name: name,
+    phone: phone,
+    email: email,
+    password: password,
+  );
+
+  /// The server or Supabase Auth ended the session (account disabled, token revoked, signed out
+  /// elsewhere): return to the sign-in screen.
+  void sessionEnded() {
+    if (_status == AuthStatus.signedIn) _apply(null);
+  }
 
   /// Re-reads the account (a technician's status changes when an admin reviews them).
   Future<void> refresh() async {
@@ -103,13 +138,6 @@ class AuthController extends ChangeNotifier {
     required String current,
     required String next,
   }) => _repository.changePassword(current: current, next: next);
-
-  /// Admin only: erases this device's data; the app returns to the first-run welcome.
-  Future<void> eraseDevice(String password) async {
-    await _repository.eraseDevice(password);
-    _onboardingSeen = false;
-    _apply(null);
-  }
 
   Future<void> signOut() async {
     _apply(null);

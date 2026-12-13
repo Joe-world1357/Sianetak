@@ -1,0 +1,40 @@
+{
+  "application": {
+    "id": "3014a62c-1d23-43d5-a858-95bb18309de1",
+    "bio": "Plumber",
+    "status": "pending_review",
+    "fullName": "New Tech",
+    "documents": [],
+    "reviewedAt": null,
+    "canResubmit": false,
+    "specialties": [
+      {
+        "id": "cat-plumbing",
+        "name": {
+          "ar": "سباكة",
+          "en": "Plumbing"
+        },
+        "slug": "plumbing"
+      }
+    ],
+    "submittedAt": "2026-12-13T11:57:31.225Z",
+    "serviceAreas": [
+      {
+        "id": "area-aswan-city-centre",
+        "name": {
+          "ar": "وسط مدينة أسوان",
+          "en": "Aswan City Centre"
+        },
+        "slug": "aswan-city-centre"
+      }
+    ],
+    "decisionReason": null,
+    "eligibleForWork": false,
+    "yearsOfExperience": 4
+  },
+  "requirements": {
+    "maxDocuments": 5,
+    "minDocuments": 0,
+    "uploadsAvailable": true
+  }
+}

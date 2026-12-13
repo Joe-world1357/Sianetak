@@ -189,6 +189,19 @@ String messageForError(AppLocalizations l10n, Object error) {
       return l10n.errorTooManyAttempts(
         error.intDetail('retryAfterMinutes') ?? 1,
       );
+    case 'SLUG_TAKEN':
+      return l10n.errorSlugTaken;
+    case 'EMAIL_TAKEN':
+      return l10n.errorEmailTaken;
+    case 'EMAIL_NOT_CONFIRMED':
+      return l10n.errorEmailNotConfirmed;
+    case 'INVALID_EMAIL':
+      return l10n.emailInvalid;
+    case 'SERVICE_UNAVAILABLE':
+    case 'INTERNAL':
+      return l10n.errorServiceUnavailable;
+    case 'TECHNICIAN_UNAVAILABLE':
+      return l10n.errorTechnicianUnavailable;
     case 'ADMIN_EXISTS':
       return l10n.errorAdminExists;
     case 'ACCOUNT_DISABLED':

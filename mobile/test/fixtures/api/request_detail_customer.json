@@ -1,0 +1,74 @@
+{
+  "id": "49d9d9b9-1ae5-431f-a3cd-9d3abbbffd8c",
+  "area": {
+    "id": "area-aswan-city-centre",
+    "name": {
+      "ar": "وسط مدينة أسوان",
+      "en": "Aswan City Centre"
+    },
+    "slug": "aswan-city-centre"
+  },
+  "fees": {
+    "inspectionFee": null
+  },
+  "quote": null,
+  "photos": [
+    {
+      "id": "ee43171d-5189-4233-ba83-fa899b07d324"
+    }
+  ],
+  "rating": null,
+  "status": "submitted",
+  "payment": null,
+  "pricing": {
+    "type": "indicative",
+    "currency": "EGP",
+    "maxMinor": 40000,
+    "minMinor": 15000
+  },
+  "problem": null,
+  "service": {
+    "id": "svc-plumbing-leak-repair",
+    "name": {
+      "ar": "إصلاح تسريب مياه",
+      "en": "Water leak repair"
+    },
+    "slug": "plumbing-leak-repair",
+    "category": {
+      "name": {
+        "ar": "سباكة",
+        "en": "Plumbing"
+      }
+    }
+  },
+  "location": {
+    "area": {
+      "id": "area-aswan-city-centre",
+      "name": {
+        "ar": "وسط مدينة أسوان",
+        "en": "Aswan City Centre"
+      },
+      "slug": "aswan-city-centre"
+    },
+    "details": "Building 4, second floor",
+    "landmark": "Near the mosque",
+    "coordinates": {
+      "latitude": 24.0889,
+      "longitude": 32.8998
+    }
+  },
+  "schedule": {
+    "type": "asap"
+  },
+  "timeline": [
+    {
+      "at": "2026-12-13T11:57:31.166Z",
+      "status": "submitted"
+    }
+  ],
+  "reference": "SN-261213-3G5YB",
+  "photoCount": 1,
+  "description": "Kitchen tap leaking under the sink",
+  "submittedAt": "2026-12-13T11:57:31.166Z",
+  "cancelReason": null
+}

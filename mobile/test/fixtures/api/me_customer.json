@@ -1,0 +1,12 @@
+{
+  "id": "1a4c316d-bccb-4cde-8c05-bca6df533e1d",
+  "name": "Customer",
+  "role": "customer",
+  "email": "customer@example.com",
+  "phone": "+201011111111",
+  "roles": [
+    "customer",
+    "technician"
+  ],
+  "accountRole": "customer"
+}

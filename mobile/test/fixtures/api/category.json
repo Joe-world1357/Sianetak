@@ -1,0 +1,56 @@
+{
+  "id": "cat-plumbing",
+  "name": {
+    "ar": "سباكة",
+    "en": "Plumbing"
+  },
+  "slug": "plumbing",
+  "iconKey": "plumbing",
+  "services": [
+    {
+      "id": "svc-plumbing-leak-repair",
+      "name": {
+        "ar": "إصلاح تسريب مياه",
+        "en": "Water leak repair"
+      },
+      "slug": "plumbing-leak-repair",
+      "pricing": {
+        "type": "indicative",
+        "currency": "EGP",
+        "maxMinor": 40000,
+        "minMinor": 15000
+      }
+    },
+    {
+      "id": "svc-plumbing-tap-replacement",
+      "name": {
+        "ar": "تركيب أو تغيير حنفية",
+        "en": "Tap installation or replacement"
+      },
+      "slug": "plumbing-tap-replacement",
+      "pricing": {
+        "type": "indicative",
+        "currency": "EGP",
+        "maxMinor": 25000,
+        "minMinor": 10000
+      }
+    },
+    {
+      "id": "svc-plumbing-water-heater",
+      "name": {
+        "ar": "صيانة سخان مياه",
+        "en": "Water heater service"
+      },
+      "slug": "plumbing-water-heater",
+      "pricing": {
+        "type": "inspection_required",
+        "currency": "EGP"
+      }
+    }
+  ],
+  "description": {
+    "ar": "إصلاح التسريبات والحنفيات والسخانات وشبكات المياه.",
+    "en": "Leaks, taps, water heaters and water lines."
+  },
+  "serviceCount": 3
+}

@@ -1,4 +1,4 @@
-import '../../../local/local_backend.dart';
+import '../../../supabase/api_client.dart';
 import '../domain/request_models.dart';
 
 abstract class RequestsRepository {
@@ -27,71 +27,83 @@ abstract class RequestsRepository {
   Future<void> sendMessage(String id, String text);
 }
 
-class LocalRequestsRepository implements RequestsRepository {
-  LocalRequestsRepository(this._backend);
+class SupabaseRequestsRepository implements RequestsRepository {
+  SupabaseRequestsRepository(this._api);
 
-  final LocalBackend _backend;
-
-  List<Map<String, dynamic>> _items(Map<String, dynamic> json) =>
-      (json['items'] as List<dynamic>).cast<Map<String, dynamic>>();
+  final ApiClient _api;
 
   @override
   Future<RequestOptions> options() async =>
-      RequestOptions.fromJson(await _backend.requestOptions());
+      RequestOptions.fromJson(await _api.map('requestOptions'));
 
   @override
   Future<List<SavedAddress>> savedAddresses() async =>
-      (await _backend.addresses())
+      (await _api.list('addresses'))
           .map(SavedAddress.fromJson)
           .toList(growable: false);
 
   @override
-  Future<void> deleteAddress(String id) => _backend.deleteAddress(id);
+  Future<void> deleteAddress(String id) =>
+      _api.call('deleteAddress', {'id': id});
 
   @override
   Future<RequestDetail> submit(
     RequestSubmission submission, {
     required String idempotencyKey,
   }) async => RequestDetail.fromJson(
-    await _backend.submitRequest(submission.toJson(), idempotencyKey),
+    await _api.map('submitRequest', {
+      'body': submission.toJson(),
+      'idempotencyKey': idempotencyKey,
+    }),
   );
 
   @override
   Future<RequestPage> list({String? cursor}) async {
-    final json = await _backend.listRequests(cursor: cursor);
+    final json = await _api.map('listRequests', {'cursor': ?cursor});
     return RequestPage(
-      items: _items(json).map(RequestSummary.fromJson).toList(growable: false),
+      items: (json['items'] as List<dynamic>)
+          .cast<Map<String, dynamic>>()
+          .map(RequestSummary.fromJson)
+          .toList(growable: false),
       nextCursor: json['nextCursor'] as String?,
     );
   }
 
   @override
   Future<RequestDetail> get(String id) async =>
-      RequestDetail.fromJson(await _backend.getRequest(id));
+      RequestDetail.fromJson(await _api.map('getRequest', {'id': id}));
 
   @override
   Future<RequestDetail> cancel(String id, String reason) async =>
-      RequestDetail.fromJson(await _backend.cancelRequest(id, reason));
+      RequestDetail.fromJson(
+        await _api.map('cancelRequest', {'id': id, 'reason': reason}),
+      );
 
   @override
   Future<RequestDetail> decideQuote(String id, {required bool approve}) async =>
-      RequestDetail.fromJson(await _backend.decideQuote(id, approve: approve));
+      RequestDetail.fromJson(
+        await _api.map('decideQuote', {'id': id, 'approve': approve}),
+      );
 
   @override
   Future<RequestDetail> rate(String id, int stars, {String? comment}) async =>
-      RequestDetail.fromJson(await _backend.rate(id, stars, comment));
+      RequestDetail.fromJson(
+        await _api.map('rate', {'id': id, 'stars': stars, 'comment': ?comment}),
+      );
 
   @override
   Future<RequestDetail> reportProblem(String id, String text) async =>
-      RequestDetail.fromJson(await _backend.reportProblem(id, text));
+      RequestDetail.fromJson(
+        await _api.map('reportProblem', {'id': id, 'text': text}),
+      );
 
   @override
-  Future<List<ChatMessage>> messages(String id) async =>
-      (await _backend.messages(id))
-          .map(ChatMessage.fromJson)
-          .toList(growable: false);
+  Future<List<ChatMessage>> messages(String id) async => (await _api.list(
+    'messages',
+    {'id': id},
+  )).map(ChatMessage.fromJson).toList(growable: false);
 
   @override
   Future<void> sendMessage(String id, String text) =>
-      _backend.sendMessage(id, text);
+      _api.call('sendMessage', {'id': id, 'text': text});
 }

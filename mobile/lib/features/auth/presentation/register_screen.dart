@@ -33,6 +33,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _phone = TextEditingController();
+  final _email = TextEditingController();
+  final _code = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
   AccountType _type = AccountType.customer;
@@ -43,6 +45,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void dispose() {
     _name.dispose();
     _phone.dispose();
+    _email.dispose();
+    _code.dispose();
     _password.dispose();
     _confirm.dispose();
     super.dispose();
@@ -66,6 +70,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           await auth.register(
             name: name,
             phone: _phone.text,
+            email: _email.text,
             password: _password.text,
             type: _type,
           );
@@ -73,12 +78,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
           await auth.setupAdmin(
             name: name,
             phone: _phone.text,
+            email: _email.text,
             password: _password.text,
+            code: _code.text.trim(),
           );
         case RegisterMode.addAdmin:
           await auth.createAdmin(
             name: name,
             phone: _phone.text,
+            email: _email.text,
             password: _password.text,
           );
           messenger.showSnackBar(
@@ -166,8 +174,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       : null,
                 ),
                 const SizedBox(height: AppSpacing.md),
+                EmailField(controller: _email),
+                const SizedBox(height: AppSpacing.md),
                 PhoneField(controller: _phone),
                 const SizedBox(height: AppSpacing.md),
+                if (widget.mode == RegisterMode.adminSetup) ...[
+                  TextFormField(
+                    controller: _code,
+                    obscureText: true,
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      labelText: l10n.adminSetupCodeLabel,
+                      helperText: l10n.adminSetupCodeHelper,
+                      prefixIcon: const Icon(Icons.key_rounded),
+                    ),
+                    validator: (v) => (v?.trim().isEmpty ?? true)
+                        ? l10n.errorValidation
+                        : null,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
                 PasswordField(
                   controller: _password,
                   label: l10n.passwordLabel,

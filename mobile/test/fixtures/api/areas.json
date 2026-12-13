@@ -1,0 +1,50 @@
+[
+  {
+    "id": "area-aswan-city-centre",
+    "name": {
+      "ar": "وسط مدينة أسوان",
+      "en": "Aswan City Centre"
+    },
+    "slug": "aswan-city-centre"
+  },
+  {
+    "id": "area-el-sahary",
+    "name": {
+      "ar": "الصحاري",
+      "en": "El Sahary"
+    },
+    "slug": "el-sahary"
+  },
+  {
+    "id": "area-kima",
+    "name": {
+      "ar": "كيما",
+      "en": "Kima"
+    },
+    "slug": "kima"
+  },
+  {
+    "id": "area-el-seil",
+    "name": {
+      "ar": "السيل",
+      "en": "El Seil"
+    },
+    "slug": "el-seil"
+  },
+  {
+    "id": "area-atlas",
+    "name": {
+      "ar": "أطلس",
+      "en": "Atlas"
+    },
+    "slug": "atlas"
+  },
+  {
+    "id": "area-west-aswan",
+    "name": {
+      "ar": "غرب أسوان",
+      "en": "West Aswan"
+    },
+    "slug": "west-aswan"
+  }
+]

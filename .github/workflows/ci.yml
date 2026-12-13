@@ -39,6 +39,31 @@ jobs:
           TEST_DATABASE_URL: postgres://sianetak:sianetak_dev@localhost:5432/sianetak_test
       - run: npm run build
 
+  supabase:
+    # Applies supabase/migrations to a plain Postgres (with a small shim of Supabase's auth and
+    # storage schemas) and runs the API tests, including the 8-way accept race.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install psycopg2-binary
+      - run: python supabase/tests/api_test.py
+
   mobile:
     runs-on: ubuntu-latest
     defaults:

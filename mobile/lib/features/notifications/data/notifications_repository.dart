@@ -1,4 +1,4 @@
-import '../../../local/local_backend.dart';
+import '../../../supabase/api_client.dart';
 
 /// In-app notices for key state changes (offers, assignment, quotes, chat, verification).
 class AppNotification {
@@ -40,19 +40,29 @@ abstract class NotificationsRepository {
   int unreadCount();
 }
 
-class LocalNotificationsRepository implements NotificationsRepository {
-  LocalNotificationsRepository(this._backend);
+class SupabaseNotificationsRepository implements NotificationsRepository {
+  SupabaseNotificationsRepository(this._api, this._unread, {this.onRead});
 
-  final LocalBackend _backend;
+  final ApiClient _api;
 
-  @override
-  Future<List<AppNotification>> list() async => (await _backend.notifications())
-      .map(AppNotification.fromJson)
-      .toList(growable: false);
+  /// Called after notices are marked read, so the badge updates at once.
+  final void Function()? onRead;
 
-  @override
-  Future<void> markAllRead() => _backend.markNotificationsRead();
+  /// Live unread count, kept current by the Realtime listener.
+  final int Function() _unread;
 
   @override
-  int unreadCount() => _backend.unreadCount();
+  Future<List<AppNotification>> list() async =>
+      (await _api.list('notifications'))
+          .map(AppNotification.fromJson)
+          .toList(growable: false);
+
+  @override
+  Future<void> markAllRead() async {
+    await _api.call('markNotificationsRead');
+    onRead?.call();
+  }
+
+  @override
+  int unreadCount() => _unread();
 }

@@ -29,6 +29,7 @@ class AppUser {
   const AppUser({
     required this.id,
     required this.phone,
+    this.email,
     this.name,
     required this.role,
     this.technicianStatus,
@@ -38,6 +39,7 @@ class AppUser {
   factory AppUser.fromJson(Map<String, dynamic> json) => AppUser(
     id: json['id'] as String,
     phone: json['phone'] as String,
+    email: json['email'] as String?,
     name: json['name'] as String?,
     role: _parseRole(json['role']),
     technicianStatus: _parseTechnicianStatus(json['technicianStatus']),
@@ -49,6 +51,7 @@ class AppUser {
 
   final String id;
   final String phone;
+  final String? email;
   final String? name;
 
   /// The role the account is acting in now.

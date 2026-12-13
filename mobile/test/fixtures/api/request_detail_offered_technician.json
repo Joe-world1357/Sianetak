@@ -1,0 +1,75 @@
+{
+  "id": "49d9d9b9-1ae5-431f-a3cd-9d3abbbffd8c",
+  "area": {
+    "id": "area-aswan-city-centre",
+    "name": {
+      "ar": "وسط مدينة أسوان",
+      "en": "Aswan City Centre"
+    },
+    "slug": "aswan-city-centre"
+  },
+  "fees": {
+    "inspectionFee": null
+  },
+  "offer": {
+    "id": "d56824fe-a02d-431f-b793-661618598259",
+    "status": "pending",
+    "expiresAt": "2026-12-13T12:12:31.166Z"
+  },
+  "quote": null,
+  "photos": [
+    {
+      "id": "ee43171d-5189-4233-ba83-fa899b07d324"
+    }
+  ],
+  "rating": null,
+  "status": "submitted",
+  "payment": null,
+  "pricing": {
+    "type": "indicative",
+    "currency": "EGP",
+    "maxMinor": 40000,
+    "minMinor": 15000
+  },
+  "problem": null,
+  "service": {
+    "id": "svc-plumbing-leak-repair",
+    "name": {
+      "ar": "إصلاح تسريب مياه",
+      "en": "Water leak repair"
+    },
+    "slug": "plumbing-leak-repair",
+    "category": {
+      "name": {
+        "ar": "سباكة",
+        "en": "Plumbing"
+      }
+    }
+  },
+  "location": {
+    "area": {
+      "id": "area-aswan-city-centre",
+      "name": {
+        "ar": "وسط مدينة أسوان",
+        "en": "Aswan City Centre"
+      },
+      "slug": "aswan-city-centre"
+    },
+    "details": "",
+    "landmark": null
+  },
+  "schedule": {
+    "type": "asap"
+  },
+  "timeline": [
+    {
+      "at": "2026-12-13T11:57:31.166Z",
+      "status": "submitted"
+    }
+  ],
+  "reference": "SN-261213-3G5YB",
+  "photoCount": 1,
+  "description": "Kitchen tap leaking under the sink",
+  "submittedAt": "2026-12-13T11:57:31.166Z",
+  "cancelReason": null
+}

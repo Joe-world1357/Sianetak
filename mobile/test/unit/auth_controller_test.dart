@@ -44,7 +44,7 @@ void main() {
     var notified = 0;
     auth.addListener(() => notified++);
     await auth.signIn(
-      phone: FakeAuthRepository.phone,
+      email: FakeAuthRepository.email,
       password: FakeAuthRepository.password,
     );
     expect(auth.isSignedIn, isTrue);
@@ -55,7 +55,7 @@ void main() {
   test('a wrong password fails and stays signed out', () async {
     await auth.restore();
     await expectLater(
-      auth.signIn(phone: FakeAuthRepository.phone, password: 'nope1234'),
+      auth.signIn(email: FakeAuthRepository.email, password: 'nope1234'),
       throwsA(isA<ApiException>()),
     );
     expect(auth.isSignedIn, isFalse);
@@ -65,6 +65,7 @@ void main() {
     await auth.register(
       name: 'سامي',
       phone: '01112345678',
+      email: 'sami@example.com',
       password: 'secret123',
       type: AccountType.technician,
     );
@@ -73,9 +74,9 @@ void main() {
     expect(auth.user!.canWork, isFalse);
   });
 
-  test('signing out clears the user locally and in storage', () async {
+  test('signing out clears the user', () async {
     await auth.signIn(
-      phone: FakeAuthRepository.phone,
+      email: FakeAuthRepository.email,
       password: FakeAuthRepository.password,
     );
     await auth.signOut();
@@ -86,7 +87,7 @@ void main() {
 
   test('updating the name refreshes the cached user', () async {
     await auth.signIn(
-      phone: FakeAuthRepository.phone,
+      email: FakeAuthRepository.email,
       password: FakeAuthRepository.password,
     );
     await auth.updateName('منى');

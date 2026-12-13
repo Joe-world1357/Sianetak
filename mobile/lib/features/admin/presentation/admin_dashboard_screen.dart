@@ -10,6 +10,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../requests/domain/request_models.dart';
 import '../../requests/presentation/widgets/request_card.dart';
 import '../data/admin_repository.dart';
+import 'admin_manage_screen.dart';
 
 enum _Filter { attention, problems, active, done, all }
 
@@ -49,7 +50,20 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final lang = Localizations.localeOf(context).languageCode;
     final scope = AppScope.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.adminDashboardTitle)),
+      appBar: AppBar(
+        title: Text(l10n.adminDashboardTitle),
+        actions: [
+          IconButton(
+            tooltip: l10n.adminManageEntry,
+            icon: const Icon(Icons.manage_accounts_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const AdminManageScreen(),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: AsyncView<(AdminOverview, List<RequestSummary>)>(
         key: ValueKey(_filter),
         load: () async => (

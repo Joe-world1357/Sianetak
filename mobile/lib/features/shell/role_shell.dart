@@ -5,6 +5,7 @@ import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../admin/presentation/admin_applications_screen.dart';
 import '../admin/presentation/admin_dashboard_screen.dart';
+import '../auth/application/auth_controller.dart';
 import '../auth/domain/auth_models.dart';
 import '../auth/presentation/onboarding_screen.dart';
 import '../auth/presentation/profile_screen.dart';
@@ -28,6 +29,9 @@ class RootScreen extends StatelessWidget {
       listenable: auth,
       builder: (context, _) {
         final user = auth.user;
+        if (auth.status == AuthStatus.offline) {
+          return _OfflineScreen(onRetry: auth.restore);
+        }
         if (user == null || user.role == UserRole.unknown) {
           return auth.onboardingSeen
               ? const SignInScreen()
@@ -41,6 +45,64 @@ class RootScreen extends StatelessWidget {
           canWork: user.canWork,
         );
       },
+    );
+  }
+}
+
+/// Shown when the app starts without a connection: nothing is pretended, nothing is saved.
+class _OfflineScreen extends StatefulWidget {
+  const _OfflineScreen({required this.onRetry});
+
+  final Future<void> Function() onRetry;
+
+  @override
+  State<_OfflineScreen> createState() => _OfflineScreenState();
+}
+
+class _OfflineScreenState extends State<_OfflineScreen> {
+  bool _busy = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.cloud_off_rounded,
+                  size: 56,
+                  color: AppColors.muted,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  l10n.offlineTitle,
+                  style: Theme.of(context).textTheme.titleLarge,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(l10n.offlineBody, textAlign: TextAlign.center),
+                const SizedBox(height: AppSpacing.lg),
+                FilledButton.icon(
+                  onPressed: _busy
+                      ? null
+                      : () async {
+                          setState(() => _busy = true);
+                          await widget.onRetry();
+                          if (mounted) setState(() => _busy = false);
+                        },
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: Text(l10n.offlineRetry),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
