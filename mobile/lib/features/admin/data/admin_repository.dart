@@ -1,4 +1,4 @@
-import '../../../local/local_backend.dart';
+import '../../../firebase/api_client.dart';
 import '../../requests/domain/request_models.dart';
 import '../../technician/domain/technician_models.dart';
 
@@ -58,24 +58,35 @@ abstract class AdminRepository {
   Future<RequestDetail> resolveProblem(String requestId, String resolution);
   Future<List<PersonRef>> assignableTechnicians(String requestId);
   Future<RequestDetail> assign(String requestId, String technicianId);
+
+  /// Accounts of one [role] (`customer`, `technician` or `admin`), newest first.
+  Future<List<Map<String, dynamic>>> users(String role);
+  Future<void> setUserDisabled(String userId, {required bool disabled});
+
+  /// Every category and service, including hidden ones, for the catalog editor.
+  Future<Map<String, dynamic>> catalog();
+  Future<void> saveCategory(Map<String, dynamic> category);
+  Future<void> saveService(Map<String, dynamic> service);
+
+  /// Writes the starting catalog and Aswan areas (never overwrites existing entries).
+  Future<void> seedCatalog();
 }
 
-class LocalAdminRepository implements AdminRepository {
-  LocalAdminRepository(this._backend);
+class FirebaseAdminRepository implements AdminRepository {
+  FirebaseAdminRepository(this._api);
 
-  final LocalBackend _backend;
+  final ApiClient _api;
 
   @override
   Future<List<ApplicationSummary>> listApplications(
     VerificationStatus status,
-  ) async =>
-      (await _backend.listApplications(verificationStatusParam(status)))
-          .map(ApplicationSummary.fromJson)
-          .toList(growable: false);
+  ) async => (await _api.list('listApplications', {
+    'status': verificationStatusParam(status),
+  })).map(ApplicationSummary.fromJson).toList(growable: false);
 
   @override
   Future<ReviewApplication> getApplication(String id) async =>
-      ReviewApplication.fromJson(await _backend.getApplication(id));
+      ReviewApplication.fromJson(await _api.map('getApplication', {'id': id}));
 
   @override
   Future<ReviewApplication> decide(
@@ -83,37 +94,71 @@ class LocalAdminRepository implements AdminRepository {
     ReviewAction action, {
     String? reason,
   }) async => ReviewApplication.fromJson(
-    await _backend.decideApplication(id, action.name, reason),
+    await _api.map('decideApplication', {
+      'id': id,
+      'action': action.name,
+      'reason': ?reason,
+    }),
   );
 
   @override
   Future<AdminOverview> overview() async =>
-      AdminOverview.fromJson(await _backend.adminOverview());
+      AdminOverview.fromJson(await _api.map('adminOverview'));
 
   @override
   Future<List<RequestSummary>> requests(
     Set<RequestStatus> statuses, {
     bool openProblems = false,
-  }) async => (await _backend.adminRequests(
-    {for (final s in statuses) requestStatusWire(s)},
-    openProblems: openProblems,
-  )).map(RequestSummary.fromJson).toList(growable: false);
+  }) async => (await _api.list('adminRequests', {
+    'statuses': [for (final s in statuses) requestStatusWire(s)],
+    'openProblems': openProblems,
+  })).map(RequestSummary.fromJson).toList(growable: false);
 
   @override
   Future<RequestDetail> resolveProblem(
     String requestId,
     String resolution,
   ) async => RequestDetail.fromJson(
-    await _backend.resolveProblem(requestId, resolution),
+    await _api.map('resolveProblem', {
+      'requestId': requestId,
+      'resolution': resolution,
+    }),
   );
 
   @override
   Future<List<PersonRef>> assignableTechnicians(String requestId) async =>
-      (await _backend.assignableTechnicians(requestId))
-          .map(PersonRef.fromJson)
-          .toList(growable: false);
+      (await _api.list('assignableTechnicians', {
+        'requestId': requestId,
+      })).map(PersonRef.fromJson).toList(growable: false);
 
   @override
   Future<RequestDetail> assign(String requestId, String technicianId) async =>
-      RequestDetail.fromJson(await _backend.assign(requestId, technicianId));
+      RequestDetail.fromJson(
+        await _api.map('assign', {
+          'requestId': requestId,
+          'technicianId': technicianId,
+        }),
+      );
+
+  @override
+  Future<List<Map<String, dynamic>>> users(String role) =>
+      _api.list('listUsers', {'role': role});
+
+  @override
+  Future<void> setUserDisabled(String userId, {required bool disabled}) =>
+      _api.call('setUserDisabled', {'userId': userId, 'disabled': disabled});
+
+  @override
+  Future<Map<String, dynamic>> catalog() => _api.map('adminCatalog');
+
+  @override
+  Future<void> saveCategory(Map<String, dynamic> category) =>
+      _api.call('saveCategory', category);
+
+  @override
+  Future<void> saveService(Map<String, dynamic> service) =>
+      _api.call('saveService', service);
+
+  @override
+  Future<void> seedCatalog() => _api.call('seedCatalog');
 }

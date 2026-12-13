@@ -1,4 +1,4 @@
-import '../../../local/local_backend.dart';
+import '../../../firebase/api_client.dart';
 
 /// In-app notices for key state changes (offers, assignment, quotes, chat, verification).
 class AppNotification {
@@ -40,19 +40,23 @@ abstract class NotificationsRepository {
   int unreadCount();
 }
 
-class LocalNotificationsRepository implements NotificationsRepository {
-  LocalNotificationsRepository(this._backend);
+class FirebaseNotificationsRepository implements NotificationsRepository {
+  FirebaseNotificationsRepository(this._api, this._unread);
 
-  final LocalBackend _backend;
+  final ApiClient _api;
 
-  @override
-  Future<List<AppNotification>> list() async => (await _backend.notifications())
-      .map(AppNotification.fromJson)
-      .toList(growable: false);
+  /// Live unread count, kept current by the Firestore listener.
+  final int Function() _unread;
 
   @override
-  Future<void> markAllRead() => _backend.markNotificationsRead();
+  Future<List<AppNotification>> list() async =>
+      (await _api.list('notifications'))
+          .map(AppNotification.fromJson)
+          .toList(growable: false);
 
   @override
-  int unreadCount() => _backend.unreadCount();
+  Future<void> markAllRead() => _api.call('markNotificationsRead');
+
+  @override
+  int unreadCount() => _unread();
 }

@@ -25,7 +25,7 @@ export async function registerMedia(ctx: Ctx, args: Row): Promise<Row> {
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(id) || !['request_photo', 'technician_document'].includes(purpose)) fail('VALIDATION_FAILED');
   if (purpose === 'technician_document' && me.role !== 'technician') fail('FORBIDDEN', 403);
   if (purpose === 'request_photo' && me.role !== 'customer') fail('FORBIDDEN', 403);
-  const file = (ctx as any).bucket?.file(mediaPath(me.id, id)) ?? getStorage().bucket().file(mediaPath(me.id, id));
+  const file = getStorage().bucket().file(mediaPath(me.id, id));
   const [exists] = await file.exists();
   if (!exists) fail('MEDIA_NOT_FOUND', 404);
   const [bytes] = await file.download({ start: 0, end: 16 });

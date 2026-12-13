@@ -1,0 +1,15 @@
+[
+  {
+    "id": "tech",
+    "name": "Tech tech",
+    "phone": "+201003555990",
+    "rating": 5,
+    "ratingCount": 1
+  },
+  {
+    "id": "tech2",
+    "name": "Tech tech2",
+    "phone": "+201011023574",
+    "ratingCount": 0
+  }
+]

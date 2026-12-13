@@ -6,9 +6,10 @@ import { seedCatalogDocs } from '../src/ops/catalog';
 
 process.env.FIRESTORE_EMULATOR_HOST ??= '127.0.0.1:8080';
 process.env.GCLOUD_PROJECT = 'demo-sianetak';
+process.env.FIREBASE_STORAGE_EMULATOR_HOST ??= '127.0.0.1:9199';
 
 export function testDb(): Firestore {
-  const app = getApps()[0] ?? initializeApp({ projectId: 'demo-sianetak' });
+  const app = getApps()[0] ?? initializeApp({ projectId: 'demo-sianetak', storageBucket: 'demo-sianetak.appspot.com' });
   return getFirestore(app);
 }
 

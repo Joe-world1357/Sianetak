@@ -37,7 +37,17 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-      - run: flutter build apk --release
+      - name: Firebase settings (public app IDs; secret FIREBASE_CONFIG_JSON)
+        env:
+          FIREBASE_CONFIG_JSON: ${{ secrets.FIREBASE_CONFIG_JSON }}
+        run: |
+          if [ -n "$FIREBASE_CONFIG_JSON" ]; then
+            printf '%s' "$FIREBASE_CONFIG_JSON" > firebase_config.json
+            echo "DEFINES=--dart-define-from-file=firebase_config.json" >> "$GITHUB_ENV"
+          else
+            echo "::warning::FIREBASE_CONFIG_JSON secret not set: the APK will show a 'Firebase is not configured' screen."
+          fi
+      - run: flutter build apk --release $DEFINES
       - name: Verify APK
         run: |
           apk=build/app/outputs/flutter-apk/app-release.apk

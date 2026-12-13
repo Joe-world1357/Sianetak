@@ -1,0 +1,12 @@
+{
+  "id": "cust",
+  "phone": "+201003065427",
+  "email": "cust@x.test",
+  "name": "cust",
+  "role": "customer",
+  "accountRole": "customer",
+  "roles": [
+    "customer",
+    "technician"
+  ]
+}

@@ -8,7 +8,7 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "firebase emulators:exec --config ../firebase.json --only firestore,storage --project demo-sianetak \"jest --runInBand\"",
-    "seed:emulator": "ts-node scripts/seed-emulator.ts"
+    "fixtures": "WRITE_FIXTURES=1 firebase emulators:exec --config ../firebase.json --only firestore,storage --project demo-sianetak \"jest --runInBand test/fixtures.test.ts\""
   },
   "dependencies": {
     "firebase-admin": "^13.0.0",

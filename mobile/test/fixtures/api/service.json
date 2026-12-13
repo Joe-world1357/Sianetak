@@ -1,0 +1,25 @@
+{
+  "id": "svc-plumbing-leak-repair",
+  "slug": "plumbing-leak-repair",
+  "name": {
+    "ar": "إصلاح تسريب مياه",
+    "en": "Water leak repair"
+  },
+  "pricing": {
+    "type": "indicative",
+    "minMinor": 15000,
+    "maxMinor": 40000,
+    "currency": "EGP"
+  },
+  "description": {
+    "ar": "كشف وإصلاح تسريبات المواسير والوصلات.",
+    "en": "Find and fix leaking pipes and joints."
+  },
+  "category": {
+    "slug": "plumbing",
+    "name": {
+      "ar": "سباكة",
+      "en": "Plumbing"
+    }
+  }
+}
