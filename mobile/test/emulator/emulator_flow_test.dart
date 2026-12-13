@@ -251,7 +251,9 @@ void main() {
     // A technician cannot approve themselves, directly or through the API.
     Object? denied;
     try {
-      await t1.db.doc('technician_applications/${t1.uid}').update({'status': 'suspended'});
+      await t1.db.doc('technician_applications/${t1.uid}').update({
+        'status': 'suspended',
+      });
     } catch (e) {
       denied = e;
     }
