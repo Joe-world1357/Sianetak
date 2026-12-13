@@ -1,8 +1,3 @@
 # Supabase CLI settings for this repository (`supabase link`, `supabase db push`,
 # `supabase functions deploy`). Anything not listed uses the CLI defaults.
 project_id = "sianetak"
-
-[functions.admin-accounts]
-# The function checks the caller itself: "setup" runs before anyone is signed in, and new
-# publishable keys are not JWTs.
-verify_jwt = false

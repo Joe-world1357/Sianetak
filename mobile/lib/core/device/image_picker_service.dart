@@ -23,14 +23,14 @@ class DeviceImagePicker implements ImagePickerService {
   @override
   Future<PickedImage?> pick(ImageOrigin origin) async {
     try {
-      // Resizing re-encodes the photo, which keeps uploads small on mobile networks.
+      // Resizing re-encodes the photo, which keeps each photo small (it is stored in the database, 800 KB at most).
       final file = await _picker.pickImage(
         source: origin == ImageOrigin.camera
             ? ImageSource.camera
             : ImageSource.gallery,
-        maxWidth: 2048,
-        maxHeight: 2048,
-        imageQuality: 80,
+        maxWidth: 1280,
+        maxHeight: 1280,
+        imageQuality: 70,
       );
       if (file == null) return null;
       return PickedImage(bytes: await file.readAsBytes(), name: file.name);

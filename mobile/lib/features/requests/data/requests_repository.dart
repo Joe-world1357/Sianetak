@@ -1,4 +1,4 @@
-import '../../../supabase/api_client.dart';
+import '../../../firebase/api_client.dart';
 import '../domain/request_models.dart';
 
 abstract class RequestsRepository {
@@ -27,8 +27,8 @@ abstract class RequestsRepository {
   Future<void> sendMessage(String id, String text);
 }
 
-class SupabaseRequestsRepository implements RequestsRepository {
-  SupabaseRequestsRepository(this._api);
+class FirebaseRequestsRepository implements RequestsRepository {
+  FirebaseRequestsRepository(this._api);
 
   final ApiClient _api;
 

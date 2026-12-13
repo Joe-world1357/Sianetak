@@ -8,17 +8,17 @@ import '../core/device/image_picker_service.dart';
 import '../core/device/location_service.dart';
 import '../core/device/map_launcher.dart';
 import '../core/locale/locale_controller.dart';
-import '../features/admin/data/admin_repository.dart';
 import '../features/auth/application/auth_controller.dart';
-import '../features/auth/data/auth_repository.dart';
-import '../features/catalog/data/catalog_repository.dart';
-import '../features/jobs/data/jobs_repository.dart';
-import '../features/media/data/media_repository.dart';
-import '../features/notifications/data/notifications_repository.dart';
-import '../features/requests/data/requests_repository.dart';
-import '../features/technician/data/technician_repository.dart';
 import 'api_client.dart';
 import 'realtime_sync.dart';
+import 'repositories/admin_repository.dart';
+import 'repositories/auth_repository.dart';
+import 'repositories/catalog_repository.dart';
+import 'repositories/jobs_repository.dart';
+import 'repositories/media_repository.dart';
+import 'repositories/notifications_repository.dart';
+import 'repositories/requests_repository.dart';
+import 'repositories/technician_repository.dart';
 import 'supabase_config.dart';
 
 /// Wires the app to Supabase: Auth (email + password), Postgres through `public.api` (every

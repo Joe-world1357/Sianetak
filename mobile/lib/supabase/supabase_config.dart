@@ -22,7 +22,4 @@ abstract final class SupabaseConfig {
 
   /// Storage bucket for request photos and technician documents.
   static const mediaBucket = 'media';
-
-  /// Edge Function that creates administrator accounts (first-run setup, admin adds admin).
-  static const adminFunction = 'admin-accounts';
 }

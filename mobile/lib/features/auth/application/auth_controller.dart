@@ -6,7 +6,7 @@ import '../domain/auth_models.dart';
 
 enum AuthStatus { restoring, signedOut, signedIn, offline }
 
-/// Session state for the app: which Supabase account (if any) is signed in on this device.
+/// Session state for the app: which account (if any) is signed in on this device.
 class AuthController extends ChangeNotifier {
   AuthController({required AuthRepository repository})
     // Named parameters cannot be private field formals, so assign them here.
@@ -76,37 +76,9 @@ class AuthController extends ChangeNotifier {
   Future<void> sendPasswordReset(String email) =>
       _repository.sendPasswordReset(email);
 
-  Future<bool> hasAdmin() => _repository.hasAdmin();
+  Future<void> promoteAdmin(String email) => _repository.promoteAdmin(email);
 
-  Future<void> setupAdmin({
-    required String name,
-    required String phone,
-    required String email,
-    required String password,
-    required String code,
-  }) async => _apply(
-    await _repository.setupAdmin(
-      name: name,
-      phone: phone,
-      email: email,
-      password: password,
-      code: code,
-    ),
-  );
-
-  Future<AppUser> createAdmin({
-    required String name,
-    required String phone,
-    required String email,
-    required String password,
-  }) => _repository.createAdmin(
-    name: name,
-    phone: phone,
-    email: email,
-    password: password,
-  );
-
-  /// The server or Supabase Auth ended the session (account disabled, token revoked, signed out
+  /// The server or the backend ended the session (account disabled, token revoked, signed out
   /// elsewhere): return to the sign-in screen.
   void sessionEnded() {
     if (_status == AuthStatus.signedIn) _apply(null);

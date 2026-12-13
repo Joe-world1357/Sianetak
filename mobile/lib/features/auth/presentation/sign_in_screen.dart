@@ -23,18 +23,6 @@ class _SignInScreenState extends State<SignInScreen> {
   final _password = TextEditingController();
   bool _busy = false;
   String? _error;
-  bool? _hasAdmin;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_hasAdmin == null) _checkAdmin();
-  }
-
-  Future<void> _checkAdmin() async {
-    final hasAdmin = await AppScope.of(context).auth.hasAdmin();
-    if (mounted) setState(() => _hasAdmin = hasAdmin);
-  }
 
   @override
   void dispose() {
@@ -75,7 +63,6 @@ class _SignInScreenState extends State<SignInScreen> {
     await Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => RegisterScreen(mode: mode)));
-    if (mounted) _checkAdmin();
   }
 
   @override
@@ -148,34 +135,12 @@ class _SignInScreenState extends State<SignInScreen> {
         ),
         const SizedBox(height: AppSpacing.xl),
         const LocalDataNote(),
-        if (_hasAdmin == false) ...[
-          const SizedBox(height: AppSpacing.md),
-          const Divider(),
-          const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                l10n.adminSetupPrompt,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: AppColors.muted,
-                ),
-              ),
-              TextButton.icon(
-                onPressed: () => _open(RegisterMode.adminSetup),
-                icon: const Icon(Icons.admin_panel_settings_outlined, size: 18),
-                label: Text(l10n.adminSetupLink),
-              ),
-            ],
-          ),
-        ],
       ],
     );
   }
 }
 
-/// Asks for the account email and has Supabase send a password-reset link.
+/// Asks for the account email and has Firebase send a password-reset link.
 class _ResetPasswordDialog extends StatefulWidget {
   const _ResetPasswordDialog({required this.initialEmail});
 

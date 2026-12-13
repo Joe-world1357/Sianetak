@@ -151,7 +151,7 @@ def main():
         # A client cannot make itself an administrator through sign-up metadata.
         sneaky = sign_up(conn, "s@x.eg", "Sneaky", "01000000009", role="admin")
         assert call(conn, sneaky, "me")["role"] == "customer"
-        # Only the Edge Function can set app_metadata.role.
+        # Only server-side code with the service role can set app_metadata.role.
         S["admin"] = sign_up(conn, "a@x.eg", "Admin One", "01000000001", app_meta={"role": "admin"})
         assert call(conn, None, "hasAdmin") is True
         me = call(conn, S["admin"], "me")
@@ -177,6 +177,13 @@ def main():
         assert call(conn, S["customer"], "me")["phone"] == "+201111111111"
         expect_error("UNKNOWN_OPERATION", call, conn, S["customer"], "dropEverything")
         expect_error("FORBIDDEN", call, conn, S["customer"], "listUsers", {"role": "customer"})
+        # Admins promote an existing account by email (the Firebase build's flow).
+        expect_error("FORBIDDEN", call, conn, S["customer"], "promoteAdmin", {"email": "s@x.eg"})
+        expect_error("INVALID_EMAIL", call, conn, S["admin"], "promoteAdmin", {"email": "nope"})
+        expect_error("USER_NOT_FOUND", call, conn, S["admin"], "promoteAdmin", {"email": "ghost@x.eg"})
+        expect_error("ALREADY_ADMIN", call, conn, S["admin"], "promoteAdmin", {"email": "A3@x.eg"})
+        assert call(conn, S["admin"], "promoteAdmin", {"email": " S@X.eg "})["email"] == "s@x.eg"
+        assert call(conn, sneaky, "me")["role"] == "admin"
 
     @test
     def clients_cannot_write_tables():

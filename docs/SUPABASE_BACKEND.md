@@ -3,6 +3,10 @@
 Project: **Sientak** (ref `bdamcmnwgvzwpbrjxxot`, region eu-west-1). The migrations in
 `supabase/migrations` are already applied to it.
 
+This is the second backend of the app; Firebase (`docs/FIREBASE_BACKEND.md`) is the default.
+Build the Supabase version with `--dart-define=BACKEND=supabase`. Both use the same screens and
+repository interfaces, and the same admin flow (an admin promotes a registered account by email).
+
 ## Design
 
 The database is the server. The app never writes tables directly.
@@ -30,11 +34,9 @@ The database is the server. The app never writes tables directly.
 * **Storage**: private bucket `media`, path `<user id>/<uuid>`, 10 MB, JPEG/PNG/PDF. Files are
   registered with `registerMedia`; who may read them follows the request or application they
   belong to.
-* **Accounts**: sign-up creates a `profiles` row by trigger (customer or technician only).
-  Admins are created by the Edge Function `admin-accounts` (service role, server side only):
-  * `setup` creates the first admin when none exists and the caller knows `ADMIN_SETUP_CODE`;
-  * `create` lets an existing admin add another admin.
-  Disabling a user bans the auth user and ends their sessions.
+* **Accounts**: sign-up creates a `profiles` row by trigger (customer or technician only;
+  a client cannot make itself admin). An admin promotes a registered account by email
+  (`promoteAdmin`). Disabling a user bans the auth user and ends their sessions.
 
 ## Files
 
@@ -46,7 +48,7 @@ The database is the server. The app never writes tables directly.
 | `supabase/migrations/…_catalog_seed.sql` | starting areas, categories and services (admin op `seedCatalog`) |
 | `supabase/migrations/…_storage_cron.sql` | `media` bucket, storage policies, cron job |
 | `supabase/migrations/…_select_grants.sql` | `select` grants needed by RLS reads |
-| `supabase/functions/admin-accounts` | admin setup and creation (Deno) |
+| `supabase/migrations/…_promote_admin.sql` | `promoteAdmin` operation |
 | `supabase/tests/api_test.py` | server tests on plain Postgres 16 (CI job `supabase`) |
 | `supabase/tests/record_fixtures.py` | records real `api` responses for the app's contract test |
 
@@ -59,9 +61,9 @@ PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres python supabase/tests/api_t
 
 ## Manual steps in the Supabase dashboard
 
-1. **Edge Functions → Secrets**: add `ADMIN_SETUP_CODE` (any secret phrase). Then open the app,
-   choose "set up first admin" on the sign-in screen and enter it. After that only admins can add
-   admins.
+1. **First administrator**: sign up in the app as a customer, then in **Table Editor →
+   profiles** set that row's `role` to `admin` (and clear `acting_as`). After that, admins add
+   admins from the app (Account → add administrator, by email).
 2. **Authentication → Sign In / Providers → Email**: "Confirm email" is on. The built-in mailer
    sends only a few emails per hour, so for a class demo either turn confirmation off or set up
    custom SMTP (Authentication → Emails → SMTP).

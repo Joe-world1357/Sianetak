@@ -1,4 +1,4 @@
-import '../../../supabase/api_client.dart';
+import '../../../firebase/api_client.dart';
 import '../../requests/domain/request_models.dart';
 import '../domain/job_models.dart';
 
@@ -21,8 +21,8 @@ abstract class JobsRepository {
   Future<bool> setAvailability(bool available);
 }
 
-class SupabaseJobsRepository implements JobsRepository {
-  SupabaseJobsRepository(this._api);
+class FirebaseJobsRepository implements JobsRepository {
+  FirebaseJobsRepository(this._api);
 
   final ApiClient _api;
 

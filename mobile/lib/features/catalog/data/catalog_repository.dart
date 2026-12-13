@@ -1,4 +1,4 @@
-import '../../../supabase/api_client.dart';
+import '../../../firebase/api_client.dart';
 import '../domain/catalog_models.dart';
 
 abstract class CatalogRepository {
@@ -7,9 +7,9 @@ abstract class CatalogRepository {
   Future<ServiceDetail> getService(String slug);
 }
 
-/// The service catalog, read from Supabase through the API.
-class SupabaseCatalogRepository implements CatalogRepository {
-  SupabaseCatalogRepository(this._api);
+/// The service catalog, read from Cloud Firestore through the API.
+class FirebaseCatalogRepository implements CatalogRepository {
+  FirebaseCatalogRepository(this._api);
 
   final ApiClient _api;
 

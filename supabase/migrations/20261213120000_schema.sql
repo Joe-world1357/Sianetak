@@ -354,9 +354,9 @@ for each row execute function private.enforce_application_transition();
 
 -- ---------------------------------------------------------------------------------------------
 -- Accounts: Supabase Auth (email + password) owns sign-in; this creates the profile.
--- Self sign-up can only be a customer or technician (from user metadata). Administrators are
--- only ever created by the `admin-accounts` Edge Function, which sets app_metadata.role, a
--- field clients cannot write.
+-- Self sign-up can only be a customer or technician (from user metadata). Administrators come
+-- from app_metadata.role (server side only, clients cannot write it) or are promoted by an
+-- existing admin (`promoteAdmin`); the first one is set in the dashboard.
 
 create or replace function private.handle_new_user()
 returns trigger
