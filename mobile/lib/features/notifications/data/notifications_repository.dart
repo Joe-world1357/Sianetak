@@ -1,4 +1,4 @@
-import '../../../firebase/api_client.dart';
+import '../../../supabase/api_client.dart';
 
 /// In-app notices for key state changes (offers, assignment, quotes, chat, verification).
 class AppNotification {
@@ -40,12 +40,15 @@ abstract class NotificationsRepository {
   int unreadCount();
 }
 
-class FirebaseNotificationsRepository implements NotificationsRepository {
-  FirebaseNotificationsRepository(this._api, this._unread);
+class SupabaseNotificationsRepository implements NotificationsRepository {
+  SupabaseNotificationsRepository(this._api, this._unread, {this.onRead});
 
   final ApiClient _api;
 
-  /// Live unread count, kept current by the Firestore listener.
+  /// Called after notices are marked read, so the badge updates at once.
+  final void Function()? onRead;
+
+  /// Live unread count, kept current by the Realtime listener.
   final int Function() _unread;
 
   @override
@@ -55,7 +58,10 @@ class FirebaseNotificationsRepository implements NotificationsRepository {
           .toList(growable: false);
 
   @override
-  Future<void> markAllRead() => _api.call('markNotificationsRead');
+  Future<void> markAllRead() async {
+    await _api.call('markNotificationsRead');
+    onRead?.call();
+  }
 
   @override
   int unreadCount() => _unread();

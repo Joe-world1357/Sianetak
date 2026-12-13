@@ -140,7 +140,7 @@ class _SignInScreenState extends State<SignInScreen> {
   }
 }
 
-/// Asks for the account email and has Firebase send a password-reset link.
+/// Asks for the account email and has Supabase send a password-reset link.
 class _ResetPasswordDialog extends StatefulWidget {
   const _ResetPasswordDialog({required this.initialEmail});
 

@@ -37,17 +37,7 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-      - name: Firebase settings (public app IDs; secret FIREBASE_CONFIG_JSON)
-        env:
-          FIREBASE_CONFIG_JSON: ${{ secrets.FIREBASE_CONFIG_JSON }}
-        run: |
-          if [ -n "$FIREBASE_CONFIG_JSON" ]; then
-            printf '%s' "$FIREBASE_CONFIG_JSON" > firebase_config.json
-            echo "DEFINES=--dart-define-from-file=firebase_config.json" >> "$GITHUB_ENV"
-          else
-            echo "::warning::FIREBASE_CONFIG_JSON secret not set: the APK will show a 'Firebase is not configured' screen."
-          fi
-      - run: flutter build apk --release $DEFINES
+      - run: flutter build apk --release
       - name: Verify APK
         run: |
           apk=build/app/outputs/flutter-apk/app-release.apk
@@ -58,17 +48,10 @@ jobs:
           cp "$apk" ../Sianetak.apk
           ls -l ../Sianetak.apk
           sha256sum ../Sianetak.apk
-      - name: Supabase build (same app, --dart-define=BACKEND=supabase)
-        run: |
-          flutter build apk --release --dart-define=BACKEND=supabase
-          cp build/app/outputs/flutter-apk/app-release.apk ../Sianetak-Supabase.apk
-          ls -l ../Sianetak-Supabase.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Sianetak
-          path: |
-            Sianetak.apk
-            Sianetak-Supabase.apk
+          path: Sianetak.apk
 
   install-check:
     needs: build
@@ -112,10 +95,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          notes="Release build of main at ${GITHUB_SHA::7}. Download Sianetak.apk (Firebase) or Sianetak-Supabase.apk on your phone and open it to install. If an older build is installed, uninstall it first (each build is signed by the CI runner's key)."
+          notes="Release build of main at ${GITHUB_SHA::7}. Download Sianetak.apk on your phone and open it to install. If an older build is installed, uninstall it first (each build is signed by the CI runner's key)."
           if gh release view sianetak-apk >/dev/null 2>&1; then
             gh release edit sianetak-apk --target "$GITHUB_SHA" --notes "$notes"
           else
             gh release create sianetak-apk --latest --target "$GITHUB_SHA" --title "Sianetak 1.0 (Android APK)" --notes "$notes"
           fi
-          gh release upload sianetak-apk Sianetak.apk Sianetak-Supabase.apk --clobber
+          gh release upload sianetak-apk Sianetak.apk --clobber

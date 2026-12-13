@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sianetak_customer/core/network/api_exception.dart';
-import 'package:sianetak_customer/supabase/repositories/auth_repository.dart';
+import 'package:sianetak_customer/features/auth/data/auth_repository.dart';
 import 'package:sianetak_customer/supabase/api_client.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 

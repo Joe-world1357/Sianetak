@@ -1,13 +1,13 @@
-import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/network/api_exception.dart';
-import '../../../firebase/api_client.dart';
+import '../../../supabase/api_client.dart';
 import '../domain/auth_models.dart';
 
-/// Accounts live in Firebase Authentication (email + password); the profile, role and
-/// verification state live in Cloud Firestore and can only be changed as the security rules
-/// allow (nobody can give themselves a role).
+/// Accounts live in Supabase Auth (email + password); the profile, role and verification state
+/// live in Postgres and can only be changed through the server's `api` function (nobody can give
+/// themselves a role).
 abstract class AuthRepository {
   /// The account still signed in from the last launch (the backend keeps the session across
   /// restarts), or null. Throws [ApiException.network] when offline so the app can say so.
@@ -31,18 +31,20 @@ abstract class AuthRepository {
   Future<void> sendPasswordReset(String email);
 
   /// Admin only: gives the account with this email the administrator role. (The first
-  /// administrator is set in the Firebase console; see docs/FIREBASE_BACKEND.md.)
+  /// administrator is set in the Supabase dashboard; see docs/SUPABASE_BACKEND.md.)
   Future<void> promoteAdmin(String email);
 
   Future<bool> onboardingSeen();
   Future<void> markOnboardingSeen();
 }
 
-class FirebaseAuthRepository implements AuthRepository {
-  FirebaseAuthRepository(this._auth, this._api);
+class SupabaseAuthRepository implements AuthRepository {
+  SupabaseAuthRepository(this._client, this._api);
 
-  final fb.FirebaseAuth _auth;
+  final SupabaseClient _client;
   final ApiClient _api;
+
+  GoTrueClient get _auth => _client.auth;
 
   static const _onboardingKey = 'onboardingSeen';
 
@@ -50,13 +52,13 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   Future<AppUser?> currentUser({bool renew = false}) async {
-    if (_auth.currentUser == null) return null;
+    if (_auth.currentSession == null) return null;
     try {
       return _user(await _api.map('me'));
     } on ApiException catch (e) {
       if (e.code == 'UNAUTHENTICATED' || e.code == 'ACCOUNT_DISABLED') {
-        // No profile (sign-up was interrupted) or the account was disabled: sign out.
-        await _auth.signOut();
+        // No profile, an expired session, or a disabled account: sign out.
+        await _auth.signOut().catchError((_) {});
         return null;
       }
       rethrow;
@@ -66,62 +68,52 @@ class FirebaseAuthRepository implements AuthRepository {
   Future<T> _guard<T>(Future<T> Function() body) async {
     try {
       return await body();
-    } on fb.FirebaseAuthException catch (e) {
-      throw _authError(e);
+    } on AuthException catch (e) {
+      throw authError(e);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw mapSupabaseError(e);
     }
   }
 
-  ApiException _authError(fb.FirebaseAuthException e) => switch (e.code) {
-    'user-not-found' ||
-    'wrong-password' ||
-    'invalid-credential' ||
-    'invalid-email' => const ApiException(
-      code: 'INVALID_CREDENTIALS',
-      statusCode: 401,
-    ),
-    'user-disabled' => const ApiException(
-      code: 'ACCOUNT_DISABLED',
-      statusCode: 403,
-    ),
-    'email-already-in-use' => const ApiException(
-      code: 'EMAIL_TAKEN',
-      statusCode: 409,
-    ),
-    'weak-password' => const ApiException(
-      code: 'WEAK_PASSWORD',
-      statusCode: 422,
-    ),
-    'too-many-requests' => const ApiException(
-      code: 'TOO_MANY_ATTEMPTS',
-      statusCode: 429,
-    ),
-    'network-request-failed' => const ApiException(code: ApiException.network),
-    'requires-recent-login' => const ApiException(
-      code: 'UNAUTHENTICATED',
-      statusCode: 401,
-    ),
-    _ => const ApiException(code: 'INTERNAL', statusCode: 500),
-  };
-
-  /// Creates the Firebase account, then the server-side profile. If the profile is refused
-  /// (for example the phone number is taken) the half-made account is removed again.
-  Future<AppUser> _createAccount(
-    String email,
-    String password,
-    Future<Map<String, dynamic>> Function() makeProfile,
-  ) => _guard(() async {
-    final cred = await _auth.createUserWithEmailAndPassword(
-      email: email.trim(),
-      password: password,
-    );
-    try {
-      return _user(await makeProfile());
-    } catch (_) {
-      await cred.user?.delete().catchError((_) {});
-      await _auth.signOut();
-      rethrow;
+  /// Supabase Auth failures in the app's error codes.
+  static ApiException authError(AuthException e) {
+    final code = e.code ?? '';
+    final text = e.message.toLowerCase();
+    if (e is AuthRetryableFetchException) {
+      return const ApiException(code: ApiException.network);
     }
-  });
+    if (code == 'email_not_confirmed' || text.contains('not confirmed')) {
+      return const ApiException(code: 'EMAIL_NOT_CONFIRMED', statusCode: 403);
+    }
+    if (code == 'invalid_credentials' || text.contains('invalid login')) {
+      return const ApiException(code: 'INVALID_CREDENTIALS', statusCode: 401);
+    }
+    if (code == 'user_banned') {
+      return const ApiException(code: 'ACCOUNT_DISABLED', statusCode: 403);
+    }
+    if (code == 'user_already_exists' || code == 'email_exists') {
+      return const ApiException(code: 'EMAIL_TAKEN', statusCode: 409);
+    }
+    if (code == 'weak_password') {
+      return const ApiException(code: 'WEAK_PASSWORD', statusCode: 422);
+    }
+    if (code == 'email_address_invalid' || code == 'validation_failed') {
+      return const ApiException(code: 'INVALID_EMAIL', statusCode: 422);
+    }
+    if (code == 'over_request_rate_limit' ||
+        code == 'over_email_send_rate_limit' ||
+        e.statusCode == '429') {
+      return const ApiException(code: 'TOO_MANY_ATTEMPTS', statusCode: 429);
+    }
+    // The profile trigger refused the sign-up (for example the phone number was taken
+    // between the check and the sign-up).
+    if (text.contains('database error')) {
+      return const ApiException(code: 'PHONE_TAKEN', statusCode: 409);
+    }
+    return ApiException(code: 'INTERNAL', statusCode: 500, message: e.message);
+  }
 
   @override
   Future<AppUser> register({
@@ -130,30 +122,39 @@ class FirebaseAuthRepository implements AuthRepository {
     required String email,
     required String password,
     required AccountType type,
-  }) => _createAccount(
-    email,
-    password,
-    () =>
-        _api.map('register', {'name': name, 'phone': phone, 'role': type.name}),
-  );
+  }) => _guard(() async {
+    // Friendly early answer; the database trigger is the authority (phone is unique).
+    if ((await _api.call('phoneAvailable', {'phone': phone})) != true) {
+      throw const ApiException(code: 'PHONE_TAKEN', statusCode: 409);
+    }
+    final res = await _auth.signUp(
+      email: email.trim(),
+      password: password,
+      // Read by the database trigger that creates the profile. A client can only ever ask for
+      // customer or technician here; administrators are made by the server alone.
+      data: {'name': name.trim(), 'phone': phone, 'role': type.name},
+    );
+    if (res.session == null) {
+      // The project asks new accounts to confirm their email first.
+      throw const ApiException(code: 'EMAIL_NOT_CONFIRMED', statusCode: 403);
+    }
+    return _user(await _api.map('me'));
+  });
 
   @override
   Future<AppUser> signIn({required String email, required String password}) =>
       _guard(() async {
-        await _auth.signInWithEmailAndPassword(
-          email: email.trim(),
-          password: password,
-        );
+        await _auth.signInWithPassword(email: email.trim(), password: password);
         try {
           return _user(await _api.map('me'));
         } catch (_) {
-          await _auth.signOut();
+          await _auth.signOut().catchError((_) {});
           rethrow;
         }
       });
 
   @override
-  Future<void> signOut() => _auth.signOut();
+  Future<void> signOut() => _guard(() => _auth.signOut());
 
   @override
   Future<AppUser> updateName(String name) async =>
@@ -168,38 +169,42 @@ class FirebaseAuthRepository implements AuthRepository {
     required String current,
     required String next,
   }) => _guard(() async {
-    final user = _auth.currentUser;
-    final email = user?.email;
-    if (user == null || email == null) {
+    final email = _auth.currentUser?.email;
+    if (email == null) {
       throw const ApiException(code: 'UNAUTHENTICATED', statusCode: 401);
     }
     try {
-      await user.reauthenticateWithCredential(
-        fb.EmailAuthProvider.credential(email: email, password: current),
-      );
-    } on fb.FirebaseAuthException catch (e) {
-      if (e.code == 'wrong-password' || e.code == 'invalid-credential') {
+      // Re-checks the current password before changing it.
+      await _auth.signInWithPassword(email: email, password: current);
+    } on AuthException catch (e) {
+      final mapped = authError(e);
+      if (mapped.code == 'INVALID_CREDENTIALS') {
         throw const ApiException(code: 'WRONG_PASSWORD', statusCode: 422);
       }
-      rethrow;
+      throw mapped;
     }
-    await user.updatePassword(next);
+    await _auth.updateUser(UserAttributes(password: next));
   });
 
   @override
   Future<void> sendPasswordReset(String email) async {
     try {
-      await _auth.sendPasswordResetEmail(email: email.trim());
-    } on fb.FirebaseAuthException catch (e) {
+      await _auth.resetPasswordForEmail(email.trim());
+    } on AuthException catch (e) {
+      final mapped = authError(e);
       // Same answer whether or not the address has an account.
-      if (e.code == 'user-not-found' || e.code == 'invalid-email') return;
-      throw _authError(e);
+      if (mapped.code == 'INVALID_EMAIL' ||
+          mapped.code == 'INVALID_CREDENTIALS') {
+        return;
+      }
+      throw mapped;
     }
   }
 
+  /// Admin only: gives the registered account with this email the administrator role.
   @override
   Future<void> promoteAdmin(String email) =>
-      _api.call('promoteAdmin', {'email': email});
+      _api.call('promoteAdmin', {'email': email.trim()});
 
   /// Whether the welcome pages were shown is a device preference, not business data.
   @override

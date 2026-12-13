@@ -1,7 +1,0 @@
-{
-  "FIREBASE_PROJECT_ID": "sientak",
-  "FIREBASE_MESSAGING_SENDER_ID": "902348938500",
-  "FIREBASE_API_KEY": "<Web/Android API key from Firebase console > Project settings>",
-  "FIREBASE_ANDROID_APP_ID": "1:902348938500:android:<id of eg.sianetak.sianetak_customer>",
-  "FIREBASE_IOS_APP_ID": "1:902348938500:ios:<id of eg.sianetak.sianetakCustomer>"
-}

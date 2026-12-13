@@ -3,9 +3,8 @@
 Project: **Sientak** (ref `bdamcmnwgvzwpbrjxxot`, region eu-west-1). The migrations in
 `supabase/migrations` are already applied to it.
 
-This is the second backend of the app; Firebase (`docs/FIREBASE_BACKEND.md`) is the default.
-Build the Supabase version with `--dart-define=BACKEND=supabase`. Both use the same screens and
-repository interfaces, and the same admin flow (an admin promotes a registered account by email).
+This is the app's backend. The earlier Firebase backend (`docs/FIREBASE_BACKEND.md`, `firebase/`)
+is kept in the repository for reference only.
 
 ## Design
 
