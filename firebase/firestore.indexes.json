@@ -4,10 +4,8 @@
       "fields": [{ "fieldPath": "customerId", "order": "ASCENDING" }, { "fieldPath": "submittedAt", "order": "DESCENDING" }] },
     { "collectionGroup": "service_requests", "queryScope": "COLLECTION",
       "fields": [{ "fieldPath": "technicianId", "order": "ASCENDING" }, { "fieldPath": "submittedAt", "order": "DESCENDING" }] },
-    { "collectionGroup": "request_offers", "queryScope": "COLLECTION",
-      "fields": [{ "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "expiresAt", "order": "ASCENDING" }] },
-    { "collectionGroup": "notifications", "queryScope": "COLLECTION",
-      "fields": [{ "fieldPath": "userId", "order": "ASCENDING" }, { "fieldPath": "type", "order": "ASCENDING" }, { "fieldPath": "read", "order": "ASCENDING" }] }
+    { "collectionGroup": "service_requests", "queryScope": "COLLECTION",
+      "fields": [{ "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "submittedAt", "order": "DESCENDING" }] }
   ],
   "fieldOverrides": []
 }
