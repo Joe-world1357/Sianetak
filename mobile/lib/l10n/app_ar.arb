@@ -715,7 +715,7 @@
   "signOutConfirmTitle": "تسجيل الخروج؟",
   "signOutConfirmBody": "ستحتاج رقمك وكلمة المرور للدخول مرة أخرى.",
   "aboutDataEntry": "عن بياناتك",
-  "aboutDataBody": "يحفظ «صيانتك» الحسابات والطلبات والرسائل والصور على Firebase، فيرى العملاء والفنيون والمديرون البيانات الحية نفسها. الصور والمستندات خاصة بمن يعمل على الطلب. الدفع نقدًا ويُسجَّل في التطبيق. يلزم اتصال بالإنترنت.",
+  "aboutDataBody": "يحفظ «صيانتك» الحسابات والطلبات والرسائل والصور على السحابة، فيرى العملاء والفنيون والمديرون البيانات الحية نفسها. الصور والمستندات خاصة بمن يعمل على الطلب. الدفع نقدًا ويُسجَّل في التطبيق. يلزم اتصال بالإنترنت.",
   "gotIt": "حسناً",
   "tabApplication": "طلب الانضمام",
   "errorInvalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
@@ -853,5 +853,9 @@
   "adminFieldMaxEgp": "السعر الإرشادي إلى (جنيه)",
   "adminFieldActive": "ظاهر للعملاء",
   "adminSaved": "تم الحفظ.",
-  "errorSlugTaken": "هذا المعرّف مستخدم بالفعل."
+  "errorSlugTaken": "هذا المعرّف مستخدم بالفعل.",
+  "errorEmailNotConfirmed": "تم إنشاء الحساب. افتح الرابط الذي أرسلناه إلى بريدك لتأكيده، ثم سجّل الدخول.",
+  "@errorEmailNotConfirmed": {
+    "description": "Sign-up or sign-in when the project requires email confirmation and the address is not confirmed yet."
+  }
 }

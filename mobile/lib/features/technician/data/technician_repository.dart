@@ -1,4 +1,4 @@
-import '../../../firebase/api_client.dart';
+import '../../../supabase/api_client.dart';
 import '../../requests/domain/request_models.dart';
 import '../domain/technician_models.dart';
 
@@ -8,8 +8,8 @@ abstract class TechnicianRepository {
   Future<List<ServiceArea>> serviceAreas();
 }
 
-class FirebaseTechnicianRepository implements TechnicianRepository {
-  FirebaseTechnicianRepository(this._api);
+class SupabaseTechnicianRepository implements TechnicianRepository {
+  SupabaseTechnicianRepository(this._api);
 
   final ApiClient _api;
 

@@ -1,0 +1,37 @@
+{
+  "items": [
+    {
+      "id": "49d9d9b9-1ae5-431f-a3cd-9d3abbbffd8c",
+      "area": {
+        "id": "area-aswan-city-centre",
+        "name": {
+          "ar": "وسط مدينة أسوان",
+          "en": "Aswan City Centre"
+        },
+        "slug": "aswan-city-centre"
+      },
+      "status": "assigned",
+      "service": {
+        "id": "svc-plumbing-leak-repair",
+        "name": {
+          "ar": "إصلاح تسريب مياه",
+          "en": "Water leak repair"
+        },
+        "slug": "plumbing-leak-repair",
+        "category": {
+          "name": {
+            "ar": "سباكة",
+            "en": "Plumbing"
+          }
+        }
+      },
+      "schedule": {
+        "type": "asap"
+      },
+      "reference": "SN-261213-3G5YB",
+      "photoCount": 1,
+      "submittedAt": "2026-12-13T11:57:31.166Z"
+    }
+  ],
+  "nextCursor": null
+}

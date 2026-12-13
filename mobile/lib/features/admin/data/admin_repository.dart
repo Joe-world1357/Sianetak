@@ -1,4 +1,4 @@
-import '../../../firebase/api_client.dart';
+import '../../../supabase/api_client.dart';
 import '../../requests/domain/request_models.dart';
 import '../../technician/domain/technician_models.dart';
 
@@ -72,8 +72,8 @@ abstract class AdminRepository {
   Future<void> seedCatalog();
 }
 
-class FirebaseAdminRepository implements AdminRepository {
-  FirebaseAdminRepository(this._api);
+class SupabaseAdminRepository implements AdminRepository {
+  SupabaseAdminRepository(this._api);
 
   final ApiClient _api;
 

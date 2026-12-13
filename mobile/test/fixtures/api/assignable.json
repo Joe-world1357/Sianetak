@@ -1,0 +1,15 @@
+[
+  {
+    "id": "ca4cde43-c62b-4c43-b4ef-8d0ff47d832c",
+    "name": "Tech One",
+    "phone": "+201233333333",
+    "rating": 5,
+    "ratingCount": 1
+  },
+  {
+    "id": "c6f5b460-7798-410b-aec3-d555e9a6cb35",
+    "name": "Tech Two",
+    "phone": "+201244444444",
+    "ratingCount": 0
+  }
+]

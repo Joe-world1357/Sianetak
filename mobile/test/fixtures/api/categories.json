@@ -1,0 +1,86 @@
+[
+  {
+    "id": "cat-plumbing",
+    "name": {
+      "ar": "سباكة",
+      "en": "Plumbing"
+    },
+    "slug": "plumbing",
+    "iconKey": "plumbing",
+    "description": {
+      "ar": "إصلاح التسريبات والحنفيات والسخانات وشبكات المياه.",
+      "en": "Leaks, taps, water heaters and water lines."
+    },
+    "serviceCount": 3
+  },
+  {
+    "id": "cat-electrical",
+    "name": {
+      "ar": "كهرباء",
+      "en": "Electrical"
+    },
+    "slug": "electrical",
+    "iconKey": "electrical",
+    "description": {
+      "ar": "الأعطال الكهربائية والإنارة والمفاتيح والبرايز.",
+      "en": "Electrical faults, lighting, switches and sockets."
+    },
+    "serviceCount": 2
+  },
+  {
+    "id": "cat-air-conditioning",
+    "name": {
+      "ar": "تكييف",
+      "en": "Air conditioning"
+    },
+    "slug": "air-conditioning",
+    "iconKey": "air_conditioning",
+    "description": {
+      "ar": "صيانة وتنظيف وشحن أجهزة التكييف.",
+      "en": "AC servicing, cleaning and refrigerant recharge."
+    },
+    "serviceCount": 2
+  },
+  {
+    "id": "cat-carpentry",
+    "name": {
+      "ar": "نجارة",
+      "en": "Carpentry"
+    },
+    "slug": "carpentry",
+    "iconKey": "carpentry",
+    "description": {
+      "ar": "إصلاح الأبواب والأثاث والأقفال والدواليب.",
+      "en": "Doors, furniture, locks and cabinets."
+    },
+    "serviceCount": 1
+  },
+  {
+    "id": "cat-painting",
+    "name": {
+      "ar": "نقاشة ودهانات",
+      "en": "Painting"
+    },
+    "slug": "painting",
+    "iconKey": "painting",
+    "description": {
+      "ar": "دهان الحوائط والأسقف والمعالجة البسيطة للشروخ.",
+      "en": "Wall and ceiling painting and minor crack repair."
+    },
+    "serviceCount": 1
+  },
+  {
+    "id": "cat-appliances",
+    "name": {
+      "ar": "أجهزة منزلية",
+      "en": "Home appliances"
+    },
+    "slug": "appliances",
+    "iconKey": "appliances",
+    "description": {
+      "ar": "صيانة الغسالات والثلاجات والأجهزة المنزلية.",
+      "en": "Washing machines, fridges and other appliances."
+    },
+    "serviceCount": 2
+  }
+]

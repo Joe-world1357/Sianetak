@@ -1,0 +1,3 @@
+# Supabase CLI settings for this repository (`supabase link`, `supabase db push`,
+# `supabase functions deploy`). Anything not listed uses the CLI defaults.
+project_id = "sianetak"

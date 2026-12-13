@@ -1433,7 +1433,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutDataBody =>
-      'Sianetak keeps accounts, requests, messages and photos in Firebase, so customers, technicians and administrators see the same live data. Photos and documents are private to the people working on the request. Payment is cash, recorded in the app. An internet connection is required.';
+      'Sianetak keeps accounts, requests, messages and photos in the cloud, so customers, technicians and administrators see the same live data. Photos and documents are private to the people working on the request. Payment is cash, recorded in the app. An internet connection is required.';
 
   @override
   String get gotIt => 'Got it';
@@ -1748,4 +1748,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorSlugTaken => 'That identifier is already used.';
+
+  @override
+  String get errorEmailNotConfirmed =>
+      'Account created. Open the link we emailed you to confirm your address, then sign in.';
 }

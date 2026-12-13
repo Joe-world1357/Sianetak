@@ -6,7 +6,7 @@ import '../domain/auth_models.dart';
 
 enum AuthStatus { restoring, signedOut, signedIn, offline }
 
-/// Session state for the app: which Firebase account (if any) is signed in on this device.
+/// Session state for the app: which account (if any) is signed in on this device.
 class AuthController extends ChangeNotifier {
   AuthController({required AuthRepository repository})
     // Named parameters cannot be private field formals, so assign them here.
@@ -78,7 +78,7 @@ class AuthController extends ChangeNotifier {
 
   Future<void> promoteAdmin(String email) => _repository.promoteAdmin(email);
 
-  /// The server or Firebase ended the session (account disabled, token revoked, signed out
+  /// The server or the backend ended the session (account disabled, token revoked, signed out
   /// elsewhere): return to the sign-in screen.
   void sessionEnded() {
     if (_status == AuthStatus.signedIn) _apply(null);

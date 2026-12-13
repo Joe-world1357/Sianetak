@@ -2531,7 +2531,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutDataBody.
   ///
   /// In ar, this message translates to:
-  /// **'يحفظ «صيانتك» الحسابات والطلبات والرسائل والصور على Firebase، فيرى العملاء والفنيون والمديرون البيانات الحية نفسها. الصور والمستندات خاصة بمن يعمل على الطلب. الدفع نقدًا ويُسجَّل في التطبيق. يلزم اتصال بالإنترنت.'**
+  /// **'يحفظ «صيانتك» الحسابات والطلبات والرسائل والصور على السحابة، فيرى العملاء والفنيون والمديرون البيانات الحية نفسها. الصور والمستندات خاصة بمن يعمل على الطلب. الدفع نقدًا ويُسجَّل في التطبيق. يلزم اتصال بالإنترنت.'**
   String get aboutDataBody;
 
   /// No description provided for @gotIt.
@@ -3091,6 +3091,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'هذا المعرّف مستخدم بالفعل.'**
   String get errorSlugTaken;
+
+  /// Sign-up or sign-in when the project requires email confirmation and the address is not confirmed yet.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إنشاء الحساب. افتح الرابط الذي أرسلناه إلى بريدك لتأكيده، ثم سجّل الدخول.'**
+  String get errorEmailNotConfirmed;
 }
 
 class _AppLocalizationsDelegate

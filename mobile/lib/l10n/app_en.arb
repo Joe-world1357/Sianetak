@@ -405,7 +405,7 @@
   "signOutConfirmTitle": "Sign out?",
   "signOutConfirmBody": "You'll need your number and password to sign in again.",
   "aboutDataEntry": "About your data",
-  "aboutDataBody": "Sianetak keeps accounts, requests, messages and photos in Firebase, so customers, technicians and administrators see the same live data. Photos and documents are private to the people working on the request. Payment is cash, recorded in the app. An internet connection is required.",
+  "aboutDataBody": "Sianetak keeps accounts, requests, messages and photos in the cloud, so customers, technicians and administrators see the same live data. Photos and documents are private to the people working on the request. Payment is cash, recorded in the app. An internet connection is required.",
   "gotIt": "Got it",
   "tabApplication": "Application",
   "errorInvalidCredentials": "Wrong email or password.",
@@ -498,5 +498,6 @@
   "adminFieldMaxEgp": "Indicative price to (EGP)",
   "adminFieldActive": "Visible to customers",
   "adminSaved": "Saved.",
-  "errorSlugTaken": "That identifier is already used."
+  "errorSlugTaken": "That identifier is already used.",
+  "errorEmailNotConfirmed": "Account created. Open the link we emailed you to confirm your address, then sign in."
 }

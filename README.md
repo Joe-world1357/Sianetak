@@ -3,16 +3,18 @@
 Home maintenance marketplace for Aswan, Egypt. This repository holds the Sprint 1 increment:
 project foundation, customer phone OTP authentication, and the guest service catalog.
 
-> **Current state: cloud app on Firebase.** Accounts, requests, technicians, notifications and
-> photos live in Firebase and are shared live between customers, technicians and administrators
-> (real-time matching, atomic "first technician to accept wins"). See
-> [`docs/FIREBASE_BACKEND.md`](docs/FIREBASE_BACKEND.md) for the architecture, schema, security
-> and the one-time Console setup, and [`mobile/README.md`](mobile/README.md) to run the app. The
-> `backend/` NestJS folder is the old reference implementation and is not used by the app.
-> Earlier sprint documents under `docs/` describe the previous on-device build.
+> **Current state: cloud app on Supabase.** Accounts, requests, technicians, notifications and
+> photos live in Supabase (Postgres with row-level security, Realtime, Storage) and are shared
+> live between customers, technicians and administrators (real-time matching, atomic "first
+> technician to accept wins"). See [`docs/SUPABASE_BACKEND.md`](docs/SUPABASE_BACKEND.md) for the
+> architecture, schema, security and dashboard steps, and [`mobile/README.md`](mobile/README.md)
+> to run the app. The earlier Firebase backend (`firebase/`, `docs/FIREBASE_BACKEND.md`) and the
+> `backend/` NestJS folder are kept for reference and are not used by the app. Earlier sprint
+> documents under `docs/` describe the previous on-device build.
 
 ```
-firebase/  Firestore security rules (the server on the free plan), indexes, emulator tests
+supabase/  migrations (schema, RLS, the `api` function, storage, cron) and server tests
+firebase/  earlier Firebase backend, kept for reference (rules tests still run in CI)
 mobile/    Flutter app for customers, technicians and admins (Arabic RTL by default, English)
 backend/   old NestJS + PostgreSQL reference API (not used by the app)
 .github/   CI: lint, typecheck, unit and integration tests for both

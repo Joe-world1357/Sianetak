@@ -1,0 +1,118 @@
+{
+  "id": "49d9d9b9-1ae5-431f-a3cd-9d3abbbffd8c",
+  "area": {
+    "id": "area-aswan-city-centre",
+    "name": {
+      "ar": "وسط مدينة أسوان",
+      "en": "Aswan City Centre"
+    },
+    "slug": "aswan-city-centre"
+  },
+  "fees": {
+    "inspectionFee": null
+  },
+  "quote": {
+    "at": "2026-12-13T11:57:31.200Z",
+    "note": "parts included",
+    "status": "approved",
+    "amountMinor": 25000
+  },
+  "photos": [
+    {
+      "id": "ee43171d-5189-4233-ba83-fa899b07d324"
+    }
+  ],
+  "rating": {
+    "at": "2026-12-13T11:57:31.212Z",
+    "stars": 5,
+    "comment": "great"
+  },
+  "status": "completed",
+  "payment": {
+    "at": "2026-12-13T11:57:31.208Z",
+    "amountMinor": 25000,
+    "commissionMinor": 2500
+  },
+  "pricing": {
+    "type": "indicative",
+    "currency": "EGP",
+    "maxMinor": 40000,
+    "minMinor": 15000
+  },
+  "problem": null,
+  "service": {
+    "id": "svc-plumbing-leak-repair",
+    "name": {
+      "ar": "إصلاح تسريب مياه",
+      "en": "Water leak repair"
+    },
+    "slug": "plumbing-leak-repair",
+    "category": {
+      "name": {
+        "ar": "سباكة",
+        "en": "Plumbing"
+      }
+    }
+  },
+  "location": {
+    "area": {
+      "id": "area-aswan-city-centre",
+      "name": {
+        "ar": "وسط مدينة أسوان",
+        "en": "Aswan City Centre"
+      },
+      "slug": "aswan-city-centre"
+    },
+    "details": "Building 4, second floor",
+    "landmark": "Near the mosque",
+    "coordinates": {
+      "latitude": 24.0889,
+      "longitude": 32.8998
+    }
+  },
+  "schedule": {
+    "type": "asap"
+  },
+  "timeline": [
+    {
+      "at": "2026-12-13T11:57:31.166Z",
+      "status": "submitted"
+    },
+    {
+      "at": "2026-12-13T11:57:31.189Z",
+      "status": "assigned"
+    },
+    {
+      "at": "2026-12-13T11:57:31.195Z",
+      "status": "en_route"
+    },
+    {
+      "at": "2026-12-13T11:57:31.198Z",
+      "status": "arrived"
+    },
+    {
+      "at": "2026-12-13T11:57:31.200Z",
+      "status": "quoted"
+    },
+    {
+      "at": "2026-12-13T11:57:31.203Z",
+      "status": "in_progress"
+    },
+    {
+      "at": "2026-12-13T11:57:31.208Z",
+      "status": "completed"
+    }
+  ],
+  "reference": "SN-261213-3G5YB",
+  "photoCount": 1,
+  "technician": {
+    "id": "ca4cde43-c62b-4c43-b4ef-8d0ff47d832c",
+    "name": "Tech One",
+    "phone": "+201233333333",
+    "rating": 5,
+    "ratingCount": 1
+  },
+  "description": "Kitchen tap leaking under the sink",
+  "submittedAt": "2026-12-13T11:57:31.166Z",
+  "cancelReason": null
+}
