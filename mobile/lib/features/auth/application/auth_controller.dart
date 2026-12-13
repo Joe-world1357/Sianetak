@@ -76,35 +76,7 @@ class AuthController extends ChangeNotifier {
   Future<void> sendPasswordReset(String email) =>
       _repository.sendPasswordReset(email);
 
-  Future<bool> hasAdmin() => _repository.hasAdmin();
-
-  Future<void> setupAdmin({
-    required String name,
-    required String phone,
-    required String email,
-    required String password,
-    required String code,
-  }) async => _apply(
-    await _repository.setupAdmin(
-      name: name,
-      phone: phone,
-      email: email,
-      password: password,
-      code: code,
-    ),
-  );
-
-  Future<AppUser> createAdmin({
-    required String name,
-    required String phone,
-    required String email,
-    required String password,
-  }) => _repository.createAdmin(
-    name: name,
-    phone: phone,
-    email: email,
-    password: password,
-  );
+  Future<void> promoteAdmin(String email) => _repository.promoteAdmin(email);
 
   /// The server or Firebase ended the session (account disabled, token revoked, signed out
   /// elsewhere): return to the sign-in screen.

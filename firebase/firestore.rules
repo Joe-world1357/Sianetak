@@ -38,7 +38,7 @@ service cloud.firestore {
     // never be changed by the person; an administrator can promote someone to admin and can
     // disable accounts. The first administrator is set in the Firebase console.
     match /users/{id} {
-      allow read: if active() && (uid() == id || isAdmin());
+      allow read: if signedIn() && uid() == id || isAdmin();
       allow create: if signedIn() && uid() == id
         && request.resource.data.keys().hasOnly(['name', 'phone', 'email', 'role', 'locale', 'createdAt', 'updatedAt'])
         && request.resource.data.role in ['customer', 'technician']
@@ -73,7 +73,7 @@ service cloud.firestore {
       // Customer: own. Technician: assigned to them, or any still-open request while approved
       // (that is the live feed; the exact address is in a separate document they cannot read
       // until they win the job). Admin: all.
-      allow read: if active() && (resource.data.customerId == uid()
+      allow read: if active() && (resource == null || resource.data.customerId == uid()
         || resource.data.technicianId == uid()
         || isAdmin()
         || (resource.data.status == 'submitted' && isApprovedTech()));
@@ -89,8 +89,8 @@ service cloud.firestore {
         && request.resource.data.photoIds.size() <= 5
         && request.resource.data.timeline.size() == 1
         && request.resource.data.timeline[0].status == 'submitted'
+        && request.resource.data.keys().hasOnly(['reference', 'customerId', 'customerName', 'serviceId', 'categoryId', 'description', 'photoIds', 'areaId', 'schedule', 'status', 'isOpen', 'submittedAt', 'submittedTs', 'technicianId', 'timeline', 'createdAt', 'updatedAt'])
         && request.resource.data.customerName == userDoc().name
-        && request.resource.data.customerPhone == userDoc().phone
         && exists(/databases/$(database)/documents/services/$(request.resource.data.serviceId))
         && exists(/databases/$(database)/documents/areas/$(request.resource.data.areaId));
 
@@ -168,7 +168,8 @@ service cloud.firestore {
           || isAdmin());
         allow create: if active()
           && getAfter(/databases/$(database)/documents/service_requests/$(id)).data.customerId == uid()
-          && request.resource.data.keys().hasOnly(['details', 'landmark', 'lat', 'lng', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['details', 'landmark', 'lat', 'lng', 'customerPhone', 'createdAt'])
+          && request.resource.data.customerPhone == userDoc().phone
           && request.resource.data.details is string && request.resource.data.details.size() >= 5;
       }
 
@@ -234,22 +235,22 @@ service cloud.firestore {
         && (
           (isAdmin() && request.resource.data.get('applicationId', null) != null)
           || (request.resource.data.get('requestId', null) != null
-            && exists(/databases/$(database)/documents/service_requests/$(request.resource.data.requestId))
+            && existsAfter(/databases/$(database)/documents/service_requests/$(request.resource.data.requestId))
             && (isAdmin()
-              || (get(/databases/$(database)/documents/service_requests/$(request.resource.data.requestId)).data.customerId == uid()
-                && request.resource.data.userId == get(/databases/$(database)/documents/service_requests/$(request.resource.data.requestId)).data.technicianId)
-              || (get(/databases/$(database)/documents/service_requests/$(request.resource.data.requestId)).data.technicianId == uid()
-                && request.resource.data.userId == get(/databases/$(database)/documents/service_requests/$(request.resource.data.requestId)).data.customerId))));
+              || (getAfter(/databases/$(database)/documents/service_requests/$(request.resource.data.requestId)).data.customerId == uid()
+                && request.resource.data.userId == getAfter(/databases/$(database)/documents/service_requests/$(request.resource.data.requestId)).data.technicianId)
+              || (getAfter(/databases/$(database)/documents/service_requests/$(request.resource.data.requestId)).data.technicianId == uid()
+                && request.resource.data.userId == getAfter(/databases/$(database)/documents/service_requests/$(request.resource.data.requestId)).data.customerId))));
     }
 
     // ---- Reviews, addresses, dismissed offers, media -------------------------------------
     match /reviews/{requestId} {
       allow read: if active();
       allow create: if active()
-        && get(/databases/$(database)/documents/service_requests/$(requestId)).data.customerId == uid()
-        && get(/databases/$(database)/documents/service_requests/$(requestId)).data.status == 'completed'
+        && getAfter(/databases/$(database)/documents/service_requests/$(requestId)).data.customerId == uid()
+        && getAfter(/databases/$(database)/documents/service_requests/$(requestId)).data.status == 'completed'
         && request.resource.data.keys().hasOnly(['requestId', 'technicianId', 'customerId', 'stars', 'createdAt'])
-        && request.resource.data.technicianId == get(/databases/$(database)/documents/service_requests/$(requestId)).data.technicianId
+        && request.resource.data.technicianId == getAfter(/databases/$(database)/documents/service_requests/$(requestId)).data.technicianId
         && request.resource.data.customerId == uid()
         && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5;
     }
@@ -280,7 +281,7 @@ service cloud.firestore {
       // Attaching a photo to a request (once, by its owner).
       allow update: if active() && resource.data.ownerId == uid() && resource.data.get('requestId', null) == null
         && changed().hasOnly(['requestId'])
-        && get(/databases/$(database)/documents/service_requests/$(request.resource.data.requestId)).data.customerId == uid();
+        && getAfter(/databases/$(database)/documents/service_requests/$(request.resource.data.requestId)).data.customerId == uid();
       allow delete: if active() && resource.data.ownerId == uid() && resource.data.get('requestId', null) == null;
     }
 

@@ -95,7 +95,6 @@ class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({
     UserRole role = UserRole.customer,
     TechnicianStatus? technicianStatus,
-    this.adminExists = true,
     this.onboardingDone = true,
   }) : user = AppUser(
          id: 'u1',
@@ -115,13 +114,11 @@ class FakeAuthRepository implements AuthRepository {
   AppUser? signedIn;
   String? lastName;
   int signOutCount = 0;
-  bool adminExists;
   bool onboardingDone;
 
   /// When true, restoring the session fails as if there were no connection.
   bool offline = false;
   String currentPassword = password;
-  final List<AppUser> createdAdmins = [];
 
   @override
   Future<AppUser?> currentUser({bool renew = false}) async {
@@ -212,45 +209,10 @@ class FakeAuthRepository implements AuthRepository {
     currentPassword = next;
   }
 
-  @override
-  Future<bool> hasAdmin() async => adminExists;
+  final List<String> promoted = [];
 
   @override
-  Future<AppUser> setupAdmin({
-    required String name,
-    required String phone,
-    required String email,
-    required String password,
-    required String code,
-  }) async {
-    if (adminExists) {
-      throw const ApiException(code: 'ADMIN_EXISTS', statusCode: 409);
-    }
-    adminExists = true;
-    return signedIn = user = AppUser(
-      id: 'admin',
-      phone: '+2$phone',
-      name: name,
-      role: UserRole.admin,
-    );
-  }
-
-  @override
-  Future<AppUser> createAdmin({
-    required String name,
-    required String phone,
-    required String email,
-    required String password,
-  }) async {
-    final admin = AppUser(
-      id: 'admin-${createdAdmins.length}',
-      phone: '+2$phone',
-      name: name,
-      role: UserRole.admin,
-    );
-    createdAdmins.add(admin);
-    return admin;
-  }
+  Future<void> promoteAdmin(String email) async => promoted.add(email);
 
   @override
   Future<bool> onboardingSeen() async => onboardingDone;

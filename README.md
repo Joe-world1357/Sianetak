@@ -12,7 +12,7 @@ project foundation, customer phone OTP authentication, and the guest service cat
 > Earlier sprint documents under `docs/` describe the previous on-device build.
 
 ```
-firebase/  Cloud Functions (business rules), Firestore + Storage rules, indexes, emulator tests
+firebase/  Firestore security rules (the server on the free plan), indexes, emulator tests
 mobile/    Flutter app for customers, technicians and admins (Arabic RTL by default, English)
 backend/   old NestJS + PostgreSQL reference API (not used by the app)
 .github/   CI: lint, typecheck, unit and integration tests for both

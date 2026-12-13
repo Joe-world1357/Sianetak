@@ -1,192 +1,135 @@
-# Sianetak on Firebase
+# Sianetak on Firebase (free Spark plan)
 
-Firebase project number `902348938500`, project ID `sientak`. This replaces the earlier
-on-device database: accounts, requests, technicians, notifications and photos now live in
-Firebase and are shared live by customers, technicians and administrators.
+Firebase project number `902348938500`, project ID `sientak`. Accounts, requests, technicians,
+notifications and photos live in Firebase and are shared live by customers, technicians and
+administrators. **Everything here works on the free Spark plan: no Cloud Functions, no Cloud
+Storage, no billing account.**
 
 ## Architecture
 
 ```
-Flutter app ──reads (live listeners)──▶ Cloud Firestore   (rules: read-only for clients)
-     │                                      ▲
-     ├──every change: callable `api`──▶ Cloud Functions ──writes atomically (transactions)
-     │                                      │
-     ├──photos/documents──▶ Cloud Storage   └──push──▶ Firebase Cloud Messaging
-     └──sign-in──▶ Firebase Authentication (email + password)
+Flutter app ──sign-in──▶ Firebase Authentication (email + password)
+     │
+     ├──reads: live listeners + server reads──▶ Cloud Firestore ◀── security rules = the server
+     └──writes: transactions / batches ────────▶                     (who, which fields, which
+                                                                      status changes, atomicity)
 ```
 
-- **Clients never write business data.** Firestore rules allow reads only. Every change (submit a
-  request, accept a job, verify a technician) goes through one callable function, `api`
-  (`firebase/functions/src`, region `europe-west1`), which takes the caller's identity from the
-  verified ID token, checks the role and the state transition, and writes in a transaction.
-- **Real time.** The app attaches Firestore listeners (`lib/firebase/realtime_sync.dart`) to the
-  documents the signed-in role may read; any change reloads the open screens. A request shows up
-  for eligible technicians the moment the offer documents are written, and disappears from the
-  others the moment one technician wins.
-- **Offline.** Calls fail with a clear "can't reach the service" error and nothing is shown as
-  saved. At launch without a connection the app shows an offline screen with Retry.
-- **Local storage** holds only the language and "welcome pages seen". No business data.
+- **The security rules are the server.** With no server code, `firebase/firestore.rules` decides
+  every write: who may write, which fields may change, which status transitions are legal, and
+  that the timeline grows by exactly one entry. A modified app can do nothing the rules refuse.
+  The app code (`mobile/lib/firebase/cloud/`) only has to be convenient, not trusted.
+- **Real time.** `lib/firebase/realtime_sync.dart` attaches Firestore listeners for the signed-in
+  role; any change reloads the open screens. Technicians listen to open requests, so a request
+  appears for all eligible technicians at once and disappears when one wins.
+- **No fake success.** Firestore's offline cache is disabled and reads use the server, so with no
+  connection every action fails with "can't reach the service" instead of appearing to work.
+- **Local storage** holds only the language and "welcome pages seen".
 
-## Roles and accounts
+## Atomic acceptance (exactly one technician wins)
 
-Sign-in is **email + password** (Firebase Authentication; the earlier phone + password sign-in
-cannot be built on Firebase Auth, and password recovery needs an email). The phone number is a
-required, unique profile field (+20 mobile, normalised).
+Accepting is a Firestore **transaction**: read the request, require `status == submitted` and
+`technicianId == null`, then write the assignment. If several technicians accept together,
+Firestore commits one and re-runs the others, which now see the request taken (`OFFER_TAKEN`).
+The rules repeat the check against the stored document (`resource.data.technicianId == null`,
+inside the 15-minute window, approved and available technician), so even a modified client cannot
+overwrite an assignment. Tested: 8 simultaneous raw transactions in the rules suite, and 3
+technicians through the real app code in the end-to-end test.
 
-| Role | How it is created |
-|------|-------------------|
-| customer, technician | Self sign-up in the app (`register`). Roles other than these two are refused. |
-| admin | First one: `setupAdmin` with the server's `ADMIN_SETUP_CODE`, once. After that only an admin adds admins (`createAdmin`). |
+## Roles, lifecycle and permissions
 
-A technician is `not_submitted → pending_review → approved | rejected | suspended`. Only
-`approved` technicians can see offers or accept jobs; the check is made on the server inside the
-accept transaction. Roles are stored in `users/{uid}.role`; clients cannot write it (rules) and
-the API never accepts a role from the request body except the customer/technician choice at
-sign-up.
+Roles: `customer`, `technician` (needs admin approval), `admin`. Customer and technician accounts
+can switch (`users.actingAs`). Nobody can give themselves a role: sign-up creates only customer or
+technician; the **first admin is set in the Firebase Console** and admins promote others by email.
 
-Customer and technician accounts can switch between the two roles (`users.actingAs`), as before.
+Status flow (stored in `service_requests.status`, with a `timeline` array):
 
-## Request lifecycle
+```
+submitted → assigned → en_route → arrived → quoted ⇄ quote_rejected
+                                              ↓ (customer approves)
+                                         in_progress → completed
+cancel allowed until work starts (submitted … quote_rejected)
+```
 
-The existing business states are kept (the UI and approved rules are built on them). Mapping to
-the suggested lifecycle:
+| Step | Who (enforced by the rules) |
+|------|-----------------------------|
+| submitted | the customer (own request, one idempotent create, id = idempotency key) |
+| assigned | an approved, available technician accepting (transaction), or an admin assigning |
+| en_route, arrived, quoted, completed | the assigned technician only; completion needs an approved quote and writes payment + 10% commission |
+| in_progress / quote_rejected | the customer, on a quoted request |
+| cancelled | the customer, or an admin |
+| rating, problem report | the customer on a completed request (once); admin resolves problems |
 
-| Suggested | Stored status | Who moves it there |
-|-----------|---------------|--------------------|
-| pending | `submitted` (`unmatched` if nobody eligible / all offers lapsed) | customer submits; server |
-| accepted | `assigned` | the winning technician (`respondToOffer`) or an admin (`assign`) |
-| technician_on_the_way | `en_route` | assigned technician |
-| (on site) | `arrived` | assigned technician |
-| (price agreed) | `quoted` → `in_progress` (or `quote_rejected`) | technician quotes; **customer** approves |
-| completed | `completed` | assigned technician, only from `in_progress` |
-| cancelled | `cancelled` | customer or admin, until work starts |
-| rejected | offer-level `declined` / `expired` | a technician declining an offer does not reject the request |
-
-Enforced on the server (see `functions/test/matching.test.ts`): a technician cannot move
-another technician's job; a customer cannot complete a job; nothing can be accepted twice; an
-unverified, suspended or unavailable technician cannot accept; completion needs an approved
-quote; cancelling is refused once the job is in progress.
-
-## Matching and the atomic accept
-
-1. `submitRequest` (one transaction): validates, creates `service_requests/{id}`, and writes a
-   `request_offers/{requestId}_{technicianId}` document (status `pending`, expires in 15 minutes)
-   for **every** approved, available technician who covers the category and area. The customer's
-   own technician profile is excluded. With nobody eligible the request is `unmatched` and admins
-   are notified. Submitting is idempotent per `(account, idempotencyKey)`.
-2. Each technician's app listens to their own offer documents, so the request appears live.
-   Offered technicians see the area but **not** the exact address.
-3. `respondToOffer(accept)` is one Firestore transaction that reads the request, this technician's
-   offer, every other pending offer and the technician's application; it fails with `OFFER_TAKEN`
-   unless the request is still `submitted` with no `technicianId`, then writes the assignment, marks
-   the other offers `taken`, appends the timeline entry and notifies the customer. If two
-   technicians race, Firestore retries the loser's transaction, which then sees the assignment and
-   fails. An assignment can never be overwritten. Verified by an 8-way parallel test.
-4. Everyone else's listener drops the offer; the customer gets an in-app notice and a push.
-5. A scheduled function (`sweepOffers`, every minute) and every read expire lapsed offers; a
-   request whose offers all lapsed becomes `unmatched` for an admin to assign by hand.
+`unmatched` is derived: a `submitted` request nobody took within 15 minutes is shown as
+unmatched and waits for the admin to assign it (there is no scheduler on the free plan).
 
 ## Firestore schema
 
-All documents carry `createdAt` / `updatedAt` (server timestamps). IDs are Firestore auto-IDs
-unless noted. Suggested `customers` and `technicians` collections are not duplicated: customers
-are `users` with `role == customer`, and a technician's public/operational data is their
-`technician_applications/{uid}` document (one per account, keyed by uid).
+| Collection | Notes |
+|------------|-------|
+| `users/{uid}` | name, phone, email, role, locale, actingAs, disabled. Own read; admin reads all |
+| `phones/{digits}` | `{uid}`; created with the user in one batch, makes phone numbers unique |
+| `service_categories`, `services`, `areas` | catalog; signed-in read, admin write |
+| `service_requests/{id}` | request, status, timeline, quote, payment, rating, problem, `customerName`, `technicianName/Phone` snapshots |
+| `service_requests/{id}/private/location` | exact address + customer phone; customer, assigned technician, admin only |
+| `service_requests/{id}/messages/{m}` | chat between the two parties |
+| `technician_applications/{uid}` | status `pending_review → approved/rejected → suspended`, history, `available` |
+| `notifications/{id}` | in-app notices, written by the person whose action caused them |
+| `reviews/{requestId}` | star rating used for technician averages |
+| `addresses/{id}` | a customer's saved addresses |
+| `users/{uid}/dismissed/{requestId}` | requests a technician declined |
+| `media/{id}` | photo/document bytes (≤ 800 KB, compressed by the app) |
 
-| Collection | Key fields |
-|------------|------------|
-| `users/{uid}` | `name`, `phone` (+20…), `email`, `role` (customer/technician/admin), `actingAs`, `locale`, `fcmTokens[]`, `disabled` |
-| `phones/{digits}` | `uid` — uniqueness guard for phone numbers (server only) |
-| `meta/app` | `hasAdmin` (public read; gates first-run setup) |
-| `service_categories/{cat-slug}` | `slug`, `name{ar,en}`, `description`, `iconKey`, `sortOrder`, `active` |
-| `services/{svc-slug}` | `slug`, `categoryId`, `name`, `description`, `pricing{type,minMinor,maxMinor,currency}`, `active` |
-| `areas/{area-slug}` | `slug`, `name{ar,en}`, `active` |
-| `service_requests/{id}` | `reference`, `customerId`, `technicianId`, `serviceId`, `categoryId`, `description`, `photoIds[]`, `areaId`, `details`, `landmark`, `lat`, `lng`, `schedule`, `status`, `isOpen`, `submittedAt`, `assignedAt`, `completedAt`, `timeline[]`, `quote`, `payment`, `rating`, `problem`, `cancelReason`, `lastMessageAt` |
-| `service_requests/{id}/messages/{id}` | `senderId`, `text`, `at` (order-bound chat) |
-| `request_offers/{requestId_technicianId}` | `requestId`, `technicianId`, `status` (pending/accepted/declined/expired/taken), `expiresAt` |
-| `technician_applications/{uid}` | `userId`, `status`, `fullName`, `yearsOfExperience`, `bio`, `specialtyIds[]`, `areaIds[]`, `documents[{mediaId,kind}]`, `available`, `history[]`, `decisionReason` |
-| `notifications/{id}` | `userId`, `audience`, `type`, `requestId`, `reference`, `read`, `at` |
-| `reviews/{requestId}` | `technicianId`, `customerId`, `stars`, `comment` |
-| `addresses/{id}` | `userId`, `areaId`, `details`, `landmark`, `lat`, `lng`, `label` |
-| `media/{id}` | `ownerId`, `purpose`, `contentType`, `byteSize`, `attached`, `readers[]` (file in Storage at `media/{ownerId}/{id}`) |
-| `idempotency/{uid_key}` | `requestId` (server only) |
+Indexes (`firebase/firestore.indexes.json`) are deployed with the rules.
 
-Indexes: `firestore.indexes.json` (customer and technician request lists by `submittedAt`, offer
-expiry sweep, unread chat notice lookup). Everything else uses equality filters or in-code
-filtering of small result sets.
+## Security summary
 
-## Security
-
-- **Firestore rules** (`firebase/firestore.rules`): signed-in, non-disabled accounts only; read
-  access to own profile, own requests, own offers/notifications/application; admins read
-  operational data; **no client writes anywhere**; unknown paths denied.
-- **Storage rules** (`firebase/storage.rules`): upload only to `media/{your uid}/…`, images
-  (jpeg/png) or PDF, under 10 MB, no overwrite; read only for the owner, admins, and accounts in
-  the file's `readers` list (the customer and the offered/assigned technician; narrowed to the
-  winner on acceptance). After upload the server checks the real file bytes and size
-  (`registerMedia`) and deletes anything that is not a genuine image/PDF.
-- No service-account key or secret is in the app. The Firebase app config values are public
-  identifiers supplied at build time; the only server secret is `ADMIN_SETUP_CODE`.
-- Tests: `functions/test/rules.test.ts` covers rules for every collection and storage path.
-
-## Notifications
-
-Every notice is stored in `notifications` (shown live with an unread badge) and pushed with FCM
-to the receiving account's device tokens, in Arabic or English per the account's language:
-new offer, technician assigned, on the way, arrived, quote, quote decision, completed,
-cancelled, chat message, rating, problem report/resolution, application decisions, unmatched
-request (admins). Dead tokens are pruned automatically.
+Default deny. Disabled accounts are refused everywhere. Clients cannot change roles, assignments,
+technician status or anyone else's data. The exact address is invisible to technicians until they
+win the job. Photos are readable by the owner, admins, the assigned technician and (while the
+request is open) approved technicians. No secrets are in the app: the Firebase config values only
+identify the project; security comes from the rules.
 
 ## One-time setup (Firebase Console, project `sientak`)
 
-1. **Upgrade to the Blaze plan.** Cloud Functions, the scheduled sweep and FCM sending need it.
-   Usage at school scale stays within the free allowance.
-2. **Authentication → Sign-in method → Email/Password: enable.** (Optional: Templates →
-   Password reset, set the language to Arabic.)
-3. **Firestore Database → Create database** (production mode; choose a nearby location such as
-   `eur3` / `europe-west`). **Storage → Get started** (same location).
-4. **Project settings → Your apps:** register the Android app `eg.sianetak.sianetak_customer`
-   and the iOS app `eg.sianetak.sianetakCustomer`. Add the debug/release SHA-1 for Android if
-   you later add Google sign-in (not needed for email/password).
-5. **iOS push only:** Project settings → Cloud Messaging → upload an APNs key; in Xcode enable
-   Push Notifications and Background Modes → Remote notifications.
-6. **Fill `mobile/firebase_config.json`** from `firebase_config.example.json` (API key and app IDs
-   from Project settings). It is git-ignored. For CI add its contents as the repository secret
-   `FIREBASE_CONFIG_JSON`.
+1. **Authentication → Sign-in method → Email/Password → enable.**
+2. **Firestore Database → Create database** (production mode, a region near Egypt such as
+   `eur3` or `europe-west1`).
+3. **Project settings → Your apps**: add an **Android** app `eg.sianetak.sianetak_customer` and an
+   **iOS** app `eg.sianetak.sianetakCustomer` (the Flutter project covers both).
+4. On your computer, in `mobile/`: `dart pub global activate flutterfire_cli`, then
+   `flutterfire configure --project=sientak` (writes `lib/firebase_options.dart`; the app uses it).
+   Alternative without the CLI: fill `firebase_config.json` and build with
+   `--dart-define-from-file=firebase_config.json`; for CI add it as the secret `FIREBASE_CONFIG_JSON`.
+5. Deploy rules and indexes: `cd firebase && firebase login && firebase deploy --only firestore`.
+6. **Create the first admin**: sign up in the app (as customer), then in the Console open
+   Firestore → `users` → that user's document and change `role` to `admin`. Admins can then make
+   other registered accounts admins from Account → Add an administrator.
+7. Sign in as admin → Manage → Services → **Load the starting catalog**.
+8. Password-reset emails use Firebase's default template; edit it under Authentication → Templates.
 
-## Deploy
+iOS needs only the iOS app registration above (no push, so no APNs key).
 
-```bash
-npm i -g firebase-tools && firebase login
-cd firebase
-echo 'ADMIN_SETUP_CODE=<a long secret>' > functions/.env      # never committed
-firebase deploy --project sientak                              # rules, indexes, functions
-```
-
-## First use
-
-1. Run the app → sign-in → "Set up the administrator" → enter the setup code.
-2. Manage users and services (top-right icon on the admin dashboard) → Services → **Load the
-   starting catalog** (6 categories, 12 services, 6 Aswan areas), then edit as needed.
-3. Create a technician account, submit the application, approve it as admin; create a customer
-   account and submit a request.
-
-## Testing
+## Tests
 
 ```bash
-cd firebase/functions && npm ci && npm test      # emulator-backed: matching, lifecycle, rules
-cd mobile && flutter analyze && flutter test     # includes the server-JSON contract test
+cd firebase/tests && npm ci && npm test            # 41 Firestore rules tests (emulator)
+cd mobile && flutter analyze && flutter test       # 89 unit/widget tests
+# the app's real Firestore code against Auth + Firestore emulators, in headless Chrome:
+cd firebase && firebase emulators:exec --config firebase.test.json --only firestore,auth \
+  --project demo-sianetak "cd ../mobile && flutter test --platform chrome test/emulator"
 ```
 
-`npm run fixtures` re-records the API responses that `mobile/test/unit/server_contract_test.dart`
-parses with the app's models. To run the app against the local emulators:
-`firebase emulators:start` (from `firebase/`), then
-`flutter run --dart-define=FIREBASE_EMULATOR_HOST=10.0.2.2` (Android emulator).
+## Known limits (honest list)
 
-## Known limits
-
-- Photos are stored as picked (no EXIF stripping); the earlier local build stripped none either.
-- The first-run admin setup relies on the setup code staying secret; rotate it by redeploying with
-  a new `ADMIN_SETUP_CODE` (it is only used while no admin exists).
-- Pushes cannot be tested without a device; the server-side path is covered by recording the
-  queued pushes in tests, and dead-token pruning is handled in `push.ts`.
+- **No push notifications.** FCM needs a server, which the free plan does not provide. Notices
+  appear live inside the app while it is open (and in the Notifications screen); a closed app does
+  not get a system alert.
+- **No scheduled jobs.** Offer expiry is enforced by the rules and shown as "unmatched";
+  nothing runs at 15 minutes exactly.
+- **Photos are small.** Stored inside Firestore (≤ 800 KB each, resized by the picker); PDFs are
+  not offered. Moving to Cloud Storage later needs the Blaze plan.
+- The "5 open requests" limit and who gets notified are checked in the app, not by the rules; an
+  admin is not notified of new applications or problems (their screens update live instead).
+- Customer and technician notices are written by the acting client, within what the rules allow.
+- The first admin is made in the Console; there is no setup screen.

@@ -1,12 +1,8 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:firebase_storage/firebase_storage.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../app.dart';
@@ -23,14 +19,15 @@ import '../features/media/data/media_repository.dart';
 import '../features/notifications/data/notifications_repository.dart';
 import '../features/requests/data/requests_repository.dart';
 import '../features/technician/data/technician_repository.dart';
+import '../firebase_options.dart';
 import 'api_client.dart';
+import 'cloud/firestore_api.dart';
 import 'firebase_config.dart';
-import 'push_service.dart';
 import 'realtime_sync.dart';
 
-/// Wires the app to Firebase: Authentication, Cloud Firestore (live), Cloud Storage, Cloud
-/// Functions (all writes) and Cloud Messaging. Firebase is the single source of truth; nothing
-/// but the language and "welcome pages seen" is kept on the device.
+/// Wires the app to Firebase: Authentication and Cloud Firestore (live listeners; every write is
+/// checked by the security rules). Firebase is the single source of truth; nothing but the
+/// language and "welcome pages seen" is kept on the device. Works on the free Spark plan.
 class FirebaseApp {
   FirebaseApp._({
     required this.auth,
@@ -38,7 +35,6 @@ class FirebaseApp {
     required this.api,
     required this.sync,
     required this.firestore,
-    required this.storage,
     required this.imagePicker,
     required this.location,
     required this.maps,
@@ -51,12 +47,10 @@ class FirebaseApp {
   final ApiClient api;
   final RealtimeSync sync;
   final FirebaseFirestore firestore;
-  final FirebaseStorage storage;
   final ImagePickerService imagePicker;
   final LocationService location;
   final MapLauncher maps;
   final FirebaseAuth _firebaseAuth;
-  PushService? _push;
   StreamSubscription<User?>? _authSub;
 
   /// Initialises Firebase and restores the signed-in session (if any).
@@ -66,23 +60,22 @@ class FirebaseApp {
     MapLauncher maps = const DeviceMapLauncher(),
     Locale initialLocale = LocaleController.arabic,
   }) async {
-    await Firebase.initializeApp(options: FirebaseConfig.options);
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
     final firebaseAuth = FirebaseAuth.instance;
     final firestore = FirebaseFirestore.instance;
-    final storage = FirebaseStorage.instance;
-    final functions = FirebaseFunctions.instanceFor(
-      region: FirebaseConfig.functionsRegion,
-    );
     if (FirebaseConfig.useEmulator) {
       final host = FirebaseConfig.emulatorHost;
       await firebaseAuth.useAuthEmulator(host, 9099);
       firestore.useFirestoreEmulator(host, 8080);
-      await storage.useStorageEmulator(host, 9199);
-      functions.useFunctionsEmulator(host, 5001);
     }
-    final api = ApiClient(functions);
+    // No offline copy of the data: an action taken without a connection must fail visibly
+    // rather than look as if it worked and be lost later.
+    firestore.settings = const Settings(persistenceEnabled: false);
+    final api = FirestoreApi(firestore, firebaseAuth);
     final auth = AuthController(
-      repository: FirebaseAuthRepository(firebaseAuth, api, firestore),
+      repository: FirebaseAuthRepository(firebaseAuth, api),
     );
     final locale = LocaleController(initial: initialLocale);
     final sync = RealtimeSync(firestore, auth);
@@ -92,7 +85,6 @@ class FirebaseApp {
       api: api,
       sync: sync,
       firestore: firestore,
-      storage: storage,
       imagePicker: imagePicker,
       location: location,
       maps: maps,
@@ -104,9 +96,6 @@ class FirebaseApp {
     });
     // A technician's approval or a role switch shows up without a restart.
     sync.onProfileChanged = auth.refresh;
-    if (!kIsWeb) {
-      app._push = PushService(FirebaseMessaging.instance, api, auth, locale);
-    }
     await auth.restore();
     return app;
   }
@@ -117,8 +106,6 @@ class FirebaseApp {
     locale: locale,
     requests: FirebaseRequestsRepository(api),
     media: FirebaseMediaRepository(
-      api,
-      storage,
       firestore,
       () => _firebaseAuth.currentUser?.uid,
     ),
@@ -134,7 +121,6 @@ class FirebaseApp {
 
   void dispose() {
     _authSub?.cancel();
-    _push?.dispose();
     sync.dispose();
   }
 }

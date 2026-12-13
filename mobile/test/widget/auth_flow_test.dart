@@ -110,34 +110,26 @@ void main() {
     expect(find.text('الرئيسية'), findsNothing);
   });
 
-  testWidgets('administrator setup is offered only while none exists', (
+  testWidgets('the sign-in screen has no way to become an administrator', (
     tester,
   ) async {
     await pumpApp(tester);
     expect(find.text('إعداد حساب المسؤول'), findsNothing);
   });
 
-  testWidgets('the first administrator is set up once from sign-in', (
+  testWidgets('an administrator makes a registered account an administrator', (
     tester,
   ) async {
     final harness = await pumpApp(
       tester,
-      harness: TestHarness(auth: FakeAuthRepository(adminExists: false)),
+      harness: TestHarness(auth: FakeAuthRepository(role: UserRole.admin)),
     );
-    await tapVisible(tester, find.text('إعداد حساب المسؤول'));
-    final fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(0), 'مدير النظام');
-    await tester.enterText(fields.at(1), 'boss@example.com');
-    await tester.enterText(fields.at(2), '01222222222');
-    await tester.enterText(fields.at(3), 'setup-code');
-    await tester.enterText(fields.at(4), 'admin1234');
-    await tester.enterText(fields.at(5), 'admin1234');
-    await tapVisible(
-      tester,
-      find.widgetWithText(FilledButton, 'إنشاء حساب المسؤول'),
-    );
-    expect(harness.authController.user?.role, UserRole.admin);
-    expect(find.text('لوحة التشغيل'), findsWidgets);
+    await signIn(tester);
+    await openProfile(tester);
+    await tapVisible(tester, find.text('إضافة مسؤول'));
+    await tester.enterText(find.byType(TextFormField), 'boss@example.com');
+    await tapVisible(tester, find.widgetWithText(FilledButton, 'تعيين كمسؤول'));
+    expect(harness.authRepository.promoted, ['boss@example.com']);
   });
 
   testWidgets('profile saves a name, and sign-out asks first', (tester) async {

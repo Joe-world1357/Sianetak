@@ -10,8 +10,8 @@ import 'package:flutter/foundation.dart';
 ///     flutter run --dart-define-from-file=firebase_config.json
 ///
 /// (`firebase_config.example.json` lists the keys; `flutterfire configure` or the Firebase
-/// console shows the values.) Security comes from Firestore/Storage rules and the server-side
-/// functions, never from hiding these values.
+/// console shows the values.) Security comes from the Firestore rules (the server on the free
+/// plan), never from hiding these values.
 ///
 /// For the local emulator suite pass `--dart-define=FIREBASE_EMULATOR_HOST=10.0.2.2` (Android
 /// emulator) or `localhost`.
@@ -28,12 +28,7 @@ abstract final class FirebaseConfig {
   static const androidAppId = String.fromEnvironment('FIREBASE_ANDROID_APP_ID');
   static const iosAppId = String.fromEnvironment('FIREBASE_IOS_APP_ID');
   static const webAppId = String.fromEnvironment('FIREBASE_WEB_APP_ID');
-  static const storageBucket = String.fromEnvironment(
-    'FIREBASE_STORAGE_BUCKET',
-    defaultValue: 'sientak.firebasestorage.app',
-  );
   static const emulatorHost = String.fromEnvironment('FIREBASE_EMULATOR_HOST');
-  static const functionsRegion = 'europe-west1';
 
   static bool get useEmulator => emulatorHost.isNotEmpty;
 
@@ -54,6 +49,5 @@ abstract final class FirebaseConfig {
     appId: _appId.isEmpty ? '1:$messagingSenderId:android:emulator' : _appId,
     messagingSenderId: messagingSenderId,
     projectId: projectId,
-    storageBucket: storageBucket,
   );
 }

@@ -103,7 +103,7 @@ describe('submitting a request', () => {
     const db = as(uid);
     const b = writeBatch(db);
     b.set(doc(db, `service_requests/${id}`), data);
-    b.set(doc(db, `service_requests/${id}/private/location`), { details: 'Building 4, floor 2', landmark: null, lat: null, lng: null, createdAt: iso() });
+    b.set(doc(db, `service_requests/${id}/private/location`), { details: 'Building 4, floor 2', landmark: null, lat: null, lng: null, customerPhone: '+201011111111', createdAt: iso() });
     return b.commit();
   };
 
@@ -119,12 +119,39 @@ describe('submitting a request', () => {
     await assertFails(submit('cust', requestData('cust', { customerName: 'Somebody Else' })));
     await assertFails(submit('cust', requestData('cust', { description: 'short' })));
     await assertFails(submit('cust', requestData('cust', { serviceId: 'svc-nope' })));
-    await assertFails(submit('boss', requestData('boss', { customerName: 'Boss', customerPhone: '+201033333333' })));
+    await assertFails(submit('boss', requestData('boss', { customerName: 'Boss' })));
   });
 
   test('a technician-role account cannot submit as a customer', async () => {
     await seedTech(env, 'tech1');
-    await assertFails(submit('tech1', requestData('tech1', { customerName: 'T tech1', customerPhone: '+2010555555555'.slice(0, 13) })));
+    await assertFails(submit('tech1', requestData('tech1', { customerName: 'T tech1' })));
+  });
+});
+
+describe('batches the app really makes', () => {
+  test('accept also writes the customer notice in the same transaction', async () => {
+    await seedRequest('r1'); await seedTech(env, 'tech1');
+    const db = as('tech1');
+    await assertSucceeds(runTransaction(db, async (tx) => {
+      const ref = doc(db, 'service_requests/r1');
+      const snap = await tx.get(ref);
+      tx.update(ref, { status: 'assigned', technicianId: 'tech1', technicianName: 'T tech1', technicianPhone: '+201055555555',
+        timeline: [...snap.data()!.timeline, entry('assigned')], assignedAt: iso(), updatedAt: serverTimestamp() });
+      tx.set(doc(collection(db, 'notifications')), { userId: 'cust', audience: 'customer', type: 'assigned', requestId: 'r1', reference: 'SN-1', at: iso(), read: false, fromId: 'tech1' });
+    }));
+  });
+  test('a customer cannot notify an unrelated person', async () => {
+    await seedRequest('r1');
+    await assertFails(setDoc(doc(as('cust'), 'notifications/n1'), { userId: 'cust2', audience: 'customer', type: 'assigned', requestId: 'r1', at: iso(), read: false, fromId: 'cust' }));
+  });
+  test('submit with a photo attached in one batch', async () => {
+    await seed(env, async (db) => { await setDoc(doc(db, 'media/m1'), { ownerId: 'cust', purpose: 'request_photo', contentType: 'image/jpeg', byteSize: 3, data: Bytes.fromUint8Array(new Uint8Array([1, 2, 3])), createdAt: iso() }); });
+    const db = as('cust');
+    const b = writeBatch(db);
+    b.set(doc(db, 'service_requests/r9'), requestData('cust', { photoIds: ['m1'] }));
+    b.set(doc(db, 'service_requests/r9/private/location'), { details: 'Building 4, floor 2', landmark: null, lat: null, lng: null, customerPhone: '+201011111111', createdAt: iso() });
+    b.update(doc(db, 'media/m1'), { requestId: 'r9' });
+    await assertSucceeds(b.commit());
   });
 });
 
@@ -343,6 +370,13 @@ describe('technician applications', () => {
     await assertFails(setDoc(doc(as('cust'), 'technician_applications/cust'), app('cust'))); // customers don't apply
     await assertFails(setDoc(doc(as('nt'), 'technician_applications/nt2'), app('nt2')));
     await assertFails(updateDoc(doc(as('nt'), 'technician_applications/nt'), { status: 'approved', updatedAt: serverTimestamp() }));
+  });
+
+  test('an approved technician cannot change their own status', async () => {
+    await seedTech(env, 'ok1');
+    await assertFails(updateDoc(doc(as('ok1'), 'technician_applications/ok1'), { status: 'suspended', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(as('ok1'), 'technician_applications/ok1'), { status: 'suspended' }));
+    await assertSucceeds(updateDoc(doc(as('ok1'), 'technician_applications/ok1'), { available: false, updatedAt: serverTimestamp() }));
   });
 
   test('cannot create already-approved', async () => {

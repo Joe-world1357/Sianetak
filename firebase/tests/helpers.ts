@@ -42,7 +42,7 @@ export async function seedTech(env: RulesTestEnvironment, uid: string, status = 
 /** What the app writes when a customer submits a request. */
 export function requestData(customerId = 'cust', extra: Record<string, unknown> = {}) {
   return {
-    reference: 'SN-261213-ABCDE', customerId, customerName: 'Cust', customerPhone: '+201011111111',
+    reference: 'SN-261213-ABCDE', customerId, customerName: 'Cust',
     serviceId: 'svc-leak', categoryId: 'cat-plumbing', description: 'Water is leaking under the sink',
     photoIds: [], areaId: 'area-a', schedule: { type: 'asap' }, status: 'submitted', isOpen: true,
     submittedAt: iso(), submittedTs: serverTimestamp(), technicianId: null,

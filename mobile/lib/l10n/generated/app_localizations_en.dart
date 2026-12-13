@@ -1389,22 +1389,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your account and requests are saved online, so they stay in sync on every device. An internet connection is needed.';
 
   @override
-  String get adminSetupPrompt => 'Project owner?';
-
-  @override
-  String get adminSetupLink => 'Set up the administrator';
-
-  @override
-  String get adminSetupTitle => 'Set up the administrator';
-
-  @override
-  String get adminSetupBody =>
-      'The first administrator can be created only once, with the setup code from the backend. After that, only an administrator can add another.';
-
-  @override
-  String get adminSetupButton => 'Create administrator';
-
-  @override
   String get addAdminEntry => 'Add an administrator';
 
   @override
@@ -1412,14 +1396,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addAdminBody =>
-      'They\'ll be able to review technicians and manage requests. Share the password with them securely.';
+      'Enter the email of an account that is already registered. They\'ll be able to review technicians and manage requests.';
 
   @override
-  String get addAdminButton => 'Add administrator';
+  String get addAdminButton => 'Make administrator';
 
   @override
   String adminAdded(String name) {
-    return '$name was added as an administrator.';
+    return '$name is now an administrator.';
   }
 
   @override
@@ -1660,13 +1644,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get resetEmailSent =>
       'If an account exists for this email, a reset link is on its way. Check your inbox.';
-
-  @override
-  String get adminSetupCodeLabel => 'Setup code';
-
-  @override
-  String get adminSetupCodeHelper =>
-      'The code set by the project owner when the backend was deployed.';
 
   @override
   String get errorEmailTaken =>

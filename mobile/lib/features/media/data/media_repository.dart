@@ -2,16 +2,18 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/util/file_sniff.dart';
-import '../../../firebase/api_client.dart';
+import '../../../firebase/cloud/ctx.dart';
 import '../domain/media_models.dart';
 
 enum MediaPurpose { requestPhoto, technicianDocument }
 
-/// Private files, kept in the app's own storage and readable only by permitted accounts.
+/// Private files. On the free Firebase plan there is no Cloud Storage, so each photo is kept
+/// as a small compressed file inside its own Firestore document (about 800 KB at most) that
+/// only the owner, administrators and, for request photos, the people working on the request
+/// can read.
 abstract class MediaRepository {
   Future<UploadedMedia> upload(MediaPurpose purpose, PickedImage file);
   Future<void> remove(String id);
@@ -19,10 +21,8 @@ abstract class MediaRepository {
 }
 
 class FirebaseMediaRepository implements MediaRepository {
-  FirebaseMediaRepository(this._api, this._storage, this._db, this._uid);
+  FirebaseMediaRepository(this._db, this._uid);
 
-  final ApiClient _api;
-  final FirebaseStorage _storage;
   final FirebaseFirestore _db;
   final String? Function() _uid;
   final Map<String, Uint8List> _cache = {};
@@ -30,10 +30,11 @@ class FirebaseMediaRepository implements MediaRepository {
   static final _random = Random.secure();
   static const _alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
 
-  /// Uploads straight to Cloud Storage (owner-only path), then asks the server to verify the
-  /// real bytes. Only after that is the file usable.
   @override
-  Future<UploadedMedia> upload(MediaPurpose purpose, PickedImage file) async {
+  Future<UploadedMedia> upload(
+    MediaPurpose purpose,
+    PickedImage file,
+  ) => guarded(() async {
     final uid =
         _uid() ??
         (throw const ApiException(code: 'UNAUTHENTICATED', statusCode: 401));
@@ -41,64 +42,59 @@ class FirebaseMediaRepository implements MediaRepository {
     if (type == null) {
       throw const ApiException(code: 'UNSUPPORTED_FILE_TYPE', statusCode: 415);
     }
+    if (file.bytes.length > AppRules.maxPhotoBytes) {
+      throw const ApiException(code: 'FILE_TOO_LARGE', statusCode: 413);
+    }
     final id = List.generate(
       24,
       (_) => _alphabet[_random.nextInt(_alphabet.length)],
     ).join();
-    try {
-      await _storage
-          .ref('media/$uid/$id')
-          .putData(file.bytes, SettableMetadata(contentType: type));
-    } on FirebaseException catch (e) {
-      throw _storageError(e);
-    }
-    return UploadedMedia.fromJson(
-      await _api.map('registerMedia', {
-        'id': id,
-        'purpose': purpose == MediaPurpose.requestPhoto
-            ? 'request_photo'
-            : 'technician_document',
-      }),
+    await _db.doc('media/$id').set({
+      'ownerId': uid,
+      'purpose': purpose == MediaPurpose.requestPhoto
+          ? 'request_photo'
+          : 'technician_document',
+      'contentType': type,
+      'byteSize': file.bytes.length,
+      'data': Blob(file.bytes),
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    _cache[id] = file.bytes;
+    return UploadedMedia(
+      id: id,
+      contentType: type,
+      byteSize: file.bytes.length,
     );
-  }
+  });
 
   @override
-  Future<void> remove(String id) => _api.call('removeMedia', {'id': id});
+  Future<void> remove(String id) => guarded(() async {
+    try {
+      await _db.doc('media/$id').delete();
+    } on FirebaseException catch (e) {
+      // Already attached to a request (or gone): nothing to remove.
+      if (e.code != 'permission-denied') rethrow;
+    }
+    _cache.remove(id);
+  });
 
   @override
-  Future<Uint8List> fetch(String id) async {
+  Future<Uint8List> fetch(String id) => guarded(() async {
     final cached = _cache[id];
     if (cached != null) return cached;
+    DocumentSnapshot<Map<String, dynamic>> snap;
     try {
-      final meta = await _db.doc('media/$id').get();
-      final owner = meta.data()?['ownerId'] as String?;
-      if (owner == null) {
-        throw const ApiException(code: 'MEDIA_NOT_FOUND', statusCode: 404);
-      }
-      final bytes = await _storage
-          .ref('media/$owner/$id')
-          .getData(10 * 1024 * 1024);
-      if (bytes == null) {
-        throw const ApiException(code: 'MEDIA_NOT_FOUND', statusCode: 404);
-      }
-      return _cache[id] = bytes;
+      snap = await _db.doc('media/$id').get(Ctx.server);
     } on FirebaseException catch (e) {
-      throw _storageError(e);
+      if (e.code == 'permission-denied') {
+        throw const ApiException(code: 'MEDIA_NOT_FOUND', statusCode: 404);
+      }
+      rethrow;
     }
-  }
-
-  ApiException _storageError(FirebaseException e) => switch (e.code) {
-    'unauthorized' || 'permission-denied' => const ApiException(
-      code: 'MEDIA_NOT_FOUND',
-      statusCode: 404,
-    ),
-    'object-not-found' => const ApiException(
-      code: 'MEDIA_NOT_FOUND',
-      statusCode: 404,
-    ),
-    'unavailable' ||
-    'retry-limit-exceeded' ||
-    'canceled' => const ApiException(code: ApiException.network),
-    _ => const ApiException(code: 'INTERNAL', statusCode: 500),
-  };
+    final data = snap.data()?['data'];
+    if (data is! Blob) {
+      throw const ApiException(code: 'MEDIA_NOT_FOUND', statusCode: 404);
+    }
+    return _cache[id] = data.bytes;
+  });
 }

@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -7,7 +6,8 @@ import '../../../firebase/api_client.dart';
 import '../domain/auth_models.dart';
 
 /// Accounts live in Firebase Authentication (email + password); the profile, role and
-/// verification state live in Cloud Firestore and are only ever changed by the server.
+/// verification state live in Cloud Firestore and can only be changed as the security rules
+/// allow (nobody can give themselves a role).
 abstract class AuthRepository {
   /// The account still signed in from the last launch (Firebase keeps the session across
   /// restarts), or null. Throws [ApiException.network] when offline so the app can say so.
@@ -30,36 +30,19 @@ abstract class AuthRepository {
   /// Emails a password-reset link. Never reveals whether the address has an account.
   Future<void> sendPasswordReset(String email);
 
-  /// True once an administrator exists; until then the first one can be set up.
-  Future<bool> hasAdmin();
+  /// Admin only: gives the account with this email the administrator role. (The first
+  /// administrator is set in the Firebase console; see docs/FIREBASE_BACKEND.md.)
+  Future<void> promoteAdmin(String email);
 
-  /// First-run: the new account becomes the first administrator. [code] is the setup code
-  /// configured on the server.
-  Future<AppUser> setupAdmin({
-    required String name,
-    required String phone,
-    required String email,
-    required String password,
-    required String code,
-  });
-
-  /// Admin only: adds another administrator account.
-  Future<AppUser> createAdmin({
-    required String name,
-    required String phone,
-    required String email,
-    required String password,
-  });
   Future<bool> onboardingSeen();
   Future<void> markOnboardingSeen();
 }
 
 class FirebaseAuthRepository implements AuthRepository {
-  FirebaseAuthRepository(this._auth, this._api, this._db);
+  FirebaseAuthRepository(this._auth, this._api);
 
   final fb.FirebaseAuth _auth;
   final ApiClient _api;
-  final FirebaseFirestore _db;
 
   static const _onboardingKey = 'onboardingSeen';
 
@@ -215,42 +198,8 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<bool> hasAdmin() async {
-    try {
-      final snap = await _db.doc('meta/app').get();
-      return snap.data()?['hasAdmin'] == true;
-    } catch (_) {
-      return true; // offline or not yet set up: don't offer first-run setup
-    }
-  }
-
-  @override
-  Future<AppUser> setupAdmin({
-    required String name,
-    required String phone,
-    required String email,
-    required String password,
-    required String code,
-  }) => _createAccount(
-    email,
-    password,
-    () => _api.map('setupAdmin', {'name': name, 'phone': phone, 'code': code}),
-  );
-
-  @override
-  Future<AppUser> createAdmin({
-    required String name,
-    required String phone,
-    required String email,
-    required String password,
-  }) async => _user(
-    await _api.map('createAdmin', {
-      'name': name,
-      'phone': phone,
-      'email': email,
-      'password': password,
-    }),
-  );
+  Future<void> promoteAdmin(String email) =>
+      _api.call('promoteAdmin', {'email': email});
 
   /// Whether the welcome pages were shown is a device preference, not business data.
   @override

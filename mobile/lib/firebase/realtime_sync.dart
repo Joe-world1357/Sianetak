@@ -74,10 +74,12 @@ class RealtimeSync extends ChangeNotifier {
               .collection('service_requests')
               .where('technicianId', isEqualTo: uid),
         );
+        // The live feed: every open request an approved technician may take. (Rejected for
+        // unapproved accounts; the listener then simply stays quiet.)
         _watch(
           _db
-              .collection('request_offers')
-              .where('technicianId', isEqualTo: uid),
+              .collection('service_requests')
+              .where('status', isEqualTo: 'submitted'),
         );
       case UserRole.admin:
         _watch(_db.collection('service_requests'));

@@ -2450,36 +2450,6 @@ abstract class AppLocalizations {
   /// **'حسابك وطلباتك محفوظة على الإنترنت، فتبقى متزامنة على كل جهاز. يلزم اتصال بالإنترنت.'**
   String get localDataNote;
 
-  /// No description provided for @adminSetupPrompt.
-  ///
-  /// In ar, this message translates to:
-  /// **'مالك المشروع؟'**
-  String get adminSetupPrompt;
-
-  /// No description provided for @adminSetupLink.
-  ///
-  /// In ar, this message translates to:
-  /// **'إعداد حساب المسؤول'**
-  String get adminSetupLink;
-
-  /// No description provided for @adminSetupTitle.
-  ///
-  /// In ar, this message translates to:
-  /// **'إعداد حساب المسؤول'**
-  String get adminSetupTitle;
-
-  /// No description provided for @adminSetupBody.
-  ///
-  /// In ar, this message translates to:
-  /// **'يمكن إنشاء أول مدير مرة واحدة فقط، برمز الإعداد الخاص بالخادم. بعد ذلك لا يضيف مديرًا آخر إلا مدير.'**
-  String get adminSetupBody;
-
-  /// No description provided for @adminSetupButton.
-  ///
-  /// In ar, this message translates to:
-  /// **'إنشاء حساب المسؤول'**
-  String get adminSetupButton;
-
   /// No description provided for @addAdminEntry.
   ///
   /// In ar, this message translates to:
@@ -2495,19 +2465,19 @@ abstract class AppLocalizations {
   /// No description provided for @addAdminBody.
   ///
   /// In ar, this message translates to:
-  /// **'سيتمكن من مراجعة الفنيين وإدارة الطلبات. أبلغه بكلمة المرور بطريقة آمنة.'**
+  /// **'اكتب البريد الإلكتروني لحساب مسجّل بالفعل. سيتمكن من مراجعة الفنيين وإدارة الطلبات.'**
   String get addAdminBody;
 
   /// No description provided for @addAdminButton.
   ///
   /// In ar, this message translates to:
-  /// **'إضافة المسؤول'**
+  /// **'تعيين كمسؤول'**
   String get addAdminButton;
 
   /// No description provided for @adminAdded.
   ///
   /// In ar, this message translates to:
-  /// **'تمت إضافة المسؤول {name}.'**
+  /// **'أصبح {name} مسؤولًا.'**
   String adminAdded(String name);
 
   /// No description provided for @changePasswordEntry.
@@ -2923,18 +2893,6 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'إذا كان لهذا البريد حساب، فقد أُرسل إليه رابط إعادة التعيين. تحقق من بريدك.'**
   String get resetEmailSent;
-
-  /// No description provided for @adminSetupCodeLabel.
-  ///
-  /// In ar, this message translates to:
-  /// **'رمز الإعداد'**
-  String get adminSetupCodeLabel;
-
-  /// No description provided for @adminSetupCodeHelper.
-  ///
-  /// In ar, this message translates to:
-  /// **'الرمز الذي حدده مالك المشروع عند نشر الخادم.'**
-  String get adminSetupCodeHelper;
 
   /// No description provided for @errorEmailTaken.
   ///

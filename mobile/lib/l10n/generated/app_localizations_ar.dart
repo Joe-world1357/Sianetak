@@ -1377,22 +1377,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'حسابك وطلباتك محفوظة على الإنترنت، فتبقى متزامنة على كل جهاز. يلزم اتصال بالإنترنت.';
 
   @override
-  String get adminSetupPrompt => 'مالك المشروع؟';
-
-  @override
-  String get adminSetupLink => 'إعداد حساب المسؤول';
-
-  @override
-  String get adminSetupTitle => 'إعداد حساب المسؤول';
-
-  @override
-  String get adminSetupBody =>
-      'يمكن إنشاء أول مدير مرة واحدة فقط، برمز الإعداد الخاص بالخادم. بعد ذلك لا يضيف مديرًا آخر إلا مدير.';
-
-  @override
-  String get adminSetupButton => 'إنشاء حساب المسؤول';
-
-  @override
   String get addAdminEntry => 'إضافة مسؤول';
 
   @override
@@ -1400,14 +1384,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get addAdminBody =>
-      'سيتمكن من مراجعة الفنيين وإدارة الطلبات. أبلغه بكلمة المرور بطريقة آمنة.';
+      'اكتب البريد الإلكتروني لحساب مسجّل بالفعل. سيتمكن من مراجعة الفنيين وإدارة الطلبات.';
 
   @override
-  String get addAdminButton => 'إضافة المسؤول';
+  String get addAdminButton => 'تعيين كمسؤول';
 
   @override
   String adminAdded(String name) {
-    return 'تمت إضافة المسؤول $name.';
+    return 'أصبح $name مسؤولًا.';
   }
 
   @override
@@ -1649,13 +1633,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get resetEmailSent =>
       'إذا كان لهذا البريد حساب، فقد أُرسل إليه رابط إعادة التعيين. تحقق من بريدك.';
-
-  @override
-  String get adminSetupCodeLabel => 'رمز الإعداد';
-
-  @override
-  String get adminSetupCodeHelper =>
-      'الرمز الذي حدده مالك المشروع عند نشر الخادم.';
 
   @override
   String get errorEmailTaken =>
