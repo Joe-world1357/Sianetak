@@ -41,16 +41,17 @@ void main() {
     final harness = await pumpApp(tester);
     await signIn(tester, password: 'wrong-pass1');
     expect(harness.authController.isSignedIn, isFalse);
-    expect(find.text('رقم الموبايل أو كلمة المرور غير صحيحة.'), findsOneWidget);
+    expect(
+      find.text('البريد الإلكتروني أو كلمة المرور غير صحيحة.'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('sign-in validates the phone number and password', (
-    tester,
-  ) async {
+  testWidgets('sign-in validates the email and password', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'دخول'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('أدخل رقم موبايل مصري صحيح'), findsOneWidget);
+    expect(find.text('أدخل بريدًا إلكترونيًا صحيحًا.'), findsOneWidget);
     expect(find.text('أدخل كلمة المرور.'), findsOneWidget);
   });
 
@@ -64,15 +65,16 @@ void main() {
 
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'منى حسن');
-    await tester.enterText(fields.at(1), '01112345678');
-    await tester.enterText(fields.at(2), 'short');
-    await tester.enterText(fields.at(3), 'other');
+    await tester.enterText(fields.at(1), 'mona@example.com');
+    await tester.enterText(fields.at(2), '01112345678');
+    await tester.enterText(fields.at(3), 'short');
+    await tester.enterText(fields.at(4), 'other');
     await tapVisible(tester, find.widgetWithText(FilledButton, 'إنشاء الحساب'));
     expect(find.text('كلمتا المرور غير متطابقتين.'), findsOneWidget);
     expect(harness.authController.isSignedIn, isFalse);
 
-    await tester.enterText(fields.at(2), 'secret123');
     await tester.enterText(fields.at(3), 'secret123');
+    await tester.enterText(fields.at(4), 'secret123');
     await tapVisible(tester, find.widgetWithText(FilledButton, 'إنشاء الحساب'));
     expect(harness.authController.user?.name, 'منى حسن');
     expect(harness.authController.user?.role, UserRole.customer);
@@ -108,32 +110,26 @@ void main() {
     expect(find.text('الرئيسية'), findsNothing);
   });
 
-  testWidgets('administrator setup is offered only while none exists', (
+  testWidgets('the sign-in screen has no way to become an administrator', (
     tester,
   ) async {
     await pumpApp(tester);
     expect(find.text('إعداد حساب المسؤول'), findsNothing);
   });
 
-  testWidgets('the first administrator is set up once from sign-in', (
+  testWidgets('an administrator makes a registered account an administrator', (
     tester,
   ) async {
     final harness = await pumpApp(
       tester,
-      harness: TestHarness(auth: FakeAuthRepository(adminExists: false)),
+      harness: TestHarness(auth: FakeAuthRepository(role: UserRole.admin)),
     );
-    await tapVisible(tester, find.text('إعداد حساب المسؤول'));
-    final fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(0), 'مدير النظام');
-    await tester.enterText(fields.at(1), '01222222222');
-    await tester.enterText(fields.at(2), 'admin1234');
-    await tester.enterText(fields.at(3), 'admin1234');
-    await tapVisible(
-      tester,
-      find.widgetWithText(FilledButton, 'إنشاء حساب المسؤول'),
-    );
-    expect(harness.authController.user?.role, UserRole.admin);
-    expect(find.text('لوحة التشغيل'), findsWidgets);
+    await signIn(tester);
+    await openProfile(tester);
+    await tapVisible(tester, find.text('إضافة مسؤول'));
+    await tester.enterText(find.byType(TextFormField), 'boss@example.com');
+    await tapVisible(tester, find.widgetWithText(FilledButton, 'تعيين كمسؤول'));
+    expect(harness.authRepository.promoted, ['boss@example.com']);
   });
 
   testWidgets('profile saves a name, and sign-out asks first', (tester) async {
@@ -182,13 +178,26 @@ void main() {
     await pumpApp(tester);
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
+    expect(find.text('Sign in with your email and password.'), findsOneWidget);
     expect(
-      find.text('Welcome back. Use your mobile number and password.'),
-      findsOneWidget,
-    );
-    expect(
-      Directionality.of(tester.element(find.text('Mobile number'))),
+      Directionality.of(tester.element(find.text('Email'))),
       TextDirection.ltr,
     );
+  });
+
+  testWidgets('forgot password sends a reset link and says so neutrally', (
+    tester,
+  ) async {
+    final harness = await pumpApp(tester);
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'ahmed@example.com',
+    );
+    await tester.tap(find.text('نسيت كلمة المرور؟'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('إرسال رابط إعادة التعيين'));
+    await tester.pumpAndSettle();
+    expect(harness.authRepository.resetEmails, ['ahmed@example.com']);
+    expect(find.textContaining('إذا كان لهذا البريد حساب'), findsOneWidget);
   });
 }

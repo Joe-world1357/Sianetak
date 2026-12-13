@@ -3,19 +3,18 @@
 Home maintenance marketplace for Aswan, Egypt. This repository holds the Sprint 1 increment:
 project foundation, customer phone OTP authentication, and the guest service catalog.
 
-> **Current state: standalone local app.** This is a school project, so the mobile app runs
-> entirely on the device with its own local database and real local accounts (phone + hashed
-> password) for Customers, Technicians and Administrators. It starts empty: no sample users or
-> records. It no longer needs the backend or OTP. See [`mobile/README.md`](mobile/README.md). The
-> `backend/` folder is kept as the reference implementation of the Sprint 1/2 API rules.
->
-> **Presenting the app?** See [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md) (install, demo script,
-> reset, known limitations). Sprint plans: [`docs/SPRINT_3_PLAN.md`](docs/SPRINT_3_PLAN.md),
-> [`docs/SPRINT_4_PLAN.md`](docs/SPRINT_4_PLAN.md).
+> **Current state: cloud app on Firebase.** Accounts, requests, technicians, notifications and
+> photos live in Firebase and are shared live between customers, technicians and administrators
+> (real-time matching, atomic "first technician to accept wins"). See
+> [`docs/FIREBASE_BACKEND.md`](docs/FIREBASE_BACKEND.md) for the architecture, schema, security
+> and the one-time Console setup, and [`mobile/README.md`](mobile/README.md) to run the app. The
+> `backend/` NestJS folder is the old reference implementation and is not used by the app.
+> Earlier sprint documents under `docs/` describe the previous on-device build.
 
 ```
-backend/   NestJS + PostgreSQL API (modular monolith)
-mobile/    Flutter customer app (Arabic RTL by default, English available)
+firebase/  Firestore security rules (the server on the free plan), indexes, emulator tests
+mobile/    Flutter app for customers, technicians and admins (Arabic RTL by default, English)
+backend/   old NestJS + PostgreSQL reference API (not used by the app)
 .github/   CI: lint, typecheck, unit and integration tests for both
 ```
 

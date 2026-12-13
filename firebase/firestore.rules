@@ -1,0 +1,290 @@
+rules_version = '2';
+
+// Sianetak Firestore rules (free Spark plan: there is no server code, so these rules ARE the
+// server). Every write the app makes is checked here: who may write, which fields may change,
+// and which status transitions are legal. A modified client cannot do anything the rules refuse.
+//
+// Request lifecycle (stored status):
+//   submitted -> assigned -> en_route -> arrived -> quoted -> in_progress -> completed
+//   quoted -> quote_rejected -> quoted (new quote);   cancel allowed until work starts
+// Atomic acceptance: a technician's accept is a transaction whose rule requires the stored
+// request to still be `submitted` with no technician. Of any number of simultaneous accepts,
+// exactly one transaction commits; the others fail and see the request already taken.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function db() { return /databases/$(database)/documents; }
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function userDoc() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function hasProfile() { return exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function active() { return signedIn() && hasProfile() && userDoc().get('disabled', false) != true; }
+    function isAdmin() { return active() && userDoc().role == 'admin'; }
+    function appOf(id) { return get(/databases/$(database)/documents/technician_applications/$(id)).data; }
+    function hasApp(id) { return exists(/databases/$(database)/documents/technician_applications/$(id)); }
+    function isApprovedTech() {
+      return active() && hasApp(uid()) && appOf(uid()).status == 'approved';
+    }
+    function isAvailableTech() { return isApprovedTech() && appOf(uid()).get('available', true) != false; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function oneMoreEntry() {
+      return request.resource.data.timeline.size() == resource.data.timeline.size() + 1
+        && request.resource.data.timeline[0:resource.data.timeline.size()] == resource.data.timeline
+        && request.resource.data.timeline[resource.data.timeline.size()].status == request.resource.data.status;
+    }
+
+    // ---- Accounts ------------------------------------------------------------------------
+    // A person creates only their own profile, only as customer or technician. The role can
+    // never be changed by the person; an administrator can promote someone to admin and can
+    // disable accounts. The first administrator is set in the Firebase console.
+    match /users/{id} {
+      allow read: if signedIn() && uid() == id || isAdmin();
+      allow create: if signedIn() && uid() == id
+        && request.resource.data.keys().hasOnly(['name', 'phone', 'email', 'role', 'locale', 'createdAt', 'updatedAt'])
+        && request.resource.data.role in ['customer', 'technician']
+        && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
+        && request.resource.data.phone.matches('^\\+201[0125][0-9]{8}$')
+        && request.resource.data.email == request.auth.token.email.lower()
+        && getAfter(/databases/$(database)/documents/phones/$(request.resource.data.phone.replace('\\+', ''))).data.uid == id;
+      allow update: if active() && (
+        (uid() == id && changed().hasOnly(['name', 'locale', 'actingAs', 'updatedAt'])
+          && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
+          && (!('actingAs' in request.resource.data) || request.resource.data.actingAs in ['customer', 'technician', null])
+          && (request.resource.data.get('actingAs', null) == null || resource.data.role in ['customer', 'technician']))
+        || (isAdmin() && uid() != id && resource.data.role != 'admin'
+          && changed().hasOnly(['disabled', 'role', 'updatedAt'])
+          && (!('role' in changed()) || request.resource.data.role == 'admin')));
+    }
+    // One account per phone number (the document id is the number).
+    match /phones/{p} {
+      allow read: if false;
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == uid()
+        && getAfter(/databases/$(database)/documents/users/$(uid())).data.phone == '+' + p;
+    }
+
+    // ---- Catalog -------------------------------------------------------------------------
+    match /service_categories/{id} { allow read: if active(); allow write: if isAdmin(); }
+    match /services/{id} { allow read: if active(); allow write: if isAdmin(); }
+    match /areas/{id} { allow read: if active(); allow write: if isAdmin(); }
+
+    // ---- Service requests ----------------------------------------------------------------
+    match /service_requests/{id} {
+      // Customer: own. Technician: assigned to them, or any still-open request while approved
+      // (that is the live feed; the exact address is in a separate document they cannot read
+      // until they win the job). Admin: all.
+      allow read: if active() && (resource == null || resource.data.customerId == uid()
+        || resource.data.technicianId == uid()
+        || isAdmin()
+        || (resource.data.status == 'submitted' && isApprovedTech()));
+
+      allow create: if active() && userDoc().role == 'customer' && !isAdmin()
+        && request.resource.data.customerId == uid()
+        && request.resource.data.status == 'submitted'
+        && request.resource.data.technicianId == null
+        && request.resource.data.isOpen == true
+        && request.resource.data.submittedTs == request.time
+        && request.resource.data.description is string
+        && request.resource.data.description.size() >= 10 && request.resource.data.description.size() <= 1000
+        && request.resource.data.photoIds.size() <= 5
+        && request.resource.data.timeline.size() == 1
+        && request.resource.data.timeline[0].status == 'submitted'
+        && request.resource.data.keys().hasOnly(['reference', 'customerId', 'customerName', 'serviceId', 'categoryId', 'description', 'photoIds', 'areaId', 'schedule', 'status', 'isOpen', 'submittedAt', 'submittedTs', 'technicianId', 'timeline', 'createdAt', 'updatedAt'])
+        && request.resource.data.customerName == userDoc().name
+        && exists(/databases/$(database)/documents/services/$(request.resource.data.serviceId))
+        && exists(/databases/$(database)/documents/areas/$(request.resource.data.areaId));
+
+      // Technician accepts an open request (atomic: it must still be unassigned).
+      allow update: if active() && (isAvailableTech()
+          && resource.data.status == 'submitted' && resource.data.technicianId == null
+          && request.time < resource.data.submittedTs + duration.value(15, 'm')
+          && request.resource.data.status == 'assigned' && request.resource.data.technicianId == uid()
+          && request.resource.data.technicianName == userDoc().name
+          && request.resource.data.technicianPhone == userDoc().phone
+          && request.resource.data.isOpen == true
+          && changed().hasOnly(['status', 'technicianId', 'technicianName', 'technicianPhone', 'timeline', 'isOpen', 'assignedAt', 'updatedAt'])
+          && oneMoreEntry());
+      // Admin assigns a request nobody took.
+      allow update: if active() && (isAdmin()
+          && resource.data.status == 'submitted' && resource.data.technicianId == null
+          && request.resource.data.status == 'assigned' && request.resource.data.technicianId is string
+          && request.resource.data.technicianId != resource.data.customerId
+          && hasApp(request.resource.data.technicianId) && appOf(request.resource.data.technicianId).status == 'approved'
+          && request.resource.data.isOpen == true
+          && changed().hasOnly(['status', 'technicianId', 'technicianName', 'technicianPhone', 'timeline', 'isOpen', 'assignedAt', 'updatedAt'])
+          && oneMoreEntry());
+      // The assigned technician moves the job forward.
+      allow update: if active() && (isApprovedTech() && resource.data.technicianId == uid() && (
+          (resource.data.status == 'assigned' && request.resource.data.status == 'en_route'
+            && changed().hasOnly(['status', 'timeline', 'updatedAt']) && oneMoreEntry())
+          || (resource.data.status == 'en_route' && request.resource.data.status == 'arrived'
+            && changed().hasOnly(['status', 'timeline', 'updatedAt']) && oneMoreEntry())
+          || (resource.data.status in ['arrived', 'quote_rejected'] && request.resource.data.status == 'quoted'
+            && changed().hasOnly(['status', 'timeline', 'quote', 'updatedAt']) && oneMoreEntry()
+            && request.resource.data.quote.status == 'pending'
+            && request.resource.data.quote.amountMinor is int
+            && request.resource.data.quote.amountMinor > 0 && request.resource.data.quote.amountMinor <= 10000000)
+          || (resource.data.status == 'in_progress' && request.resource.data.status == 'completed'
+            && changed().hasOnly(['status', 'timeline', 'isOpen', 'payment', 'completedAt', 'updatedAt']) && oneMoreEntry()
+            && request.resource.data.isOpen == false
+            && request.resource.data.payment.amountMinor == resource.data.quote.amountMinor
+            && request.resource.data.payment.commissionMinor == (resource.data.quote.amountMinor * 10 + 50) / 100)));
+      // The customer cancels, decides on a quote, rates, or reports a problem.
+      allow update: if active() && (resource.data.customerId == uid() && (
+          (resource.data.status in ['submitted', 'assigned', 'en_route', 'arrived', 'quoted', 'quote_rejected']
+            && request.resource.data.status == 'cancelled'
+            && changed().hasOnly(['status', 'timeline', 'isOpen', 'cancelReason', 'updatedAt']) && oneMoreEntry()
+            && request.resource.data.isOpen == false
+            && request.resource.data.cancelReason is string && request.resource.data.cancelReason.size() > 0)
+          || (resource.data.status == 'quoted' && request.resource.data.status in ['in_progress', 'quote_rejected']
+            && changed().hasOnly(['status', 'timeline', 'quote', 'updatedAt']) && oneMoreEntry()
+            && request.resource.data.quote.amountMinor == resource.data.quote.amountMinor
+            && request.resource.data.quote.status == (request.resource.data.status == 'in_progress' ? 'approved' : 'rejected'))
+          || (resource.data.status == 'completed' && !('rating' in resource.data)
+            && changed().hasOnly(['rating', 'updatedAt'])
+            && request.resource.data.rating.stars is int
+            && request.resource.data.rating.stars >= 1 && request.resource.data.rating.stars <= 5)
+          || (resource.data.status == 'completed' && !('problem' in resource.data)
+            && changed().hasOnly(['problem', 'updatedAt'])
+            && request.resource.data.problem.status == 'open'
+            && request.resource.data.problem.text.size() >= 10 && request.resource.data.problem.text.size() <= 500)));
+      // Admin: cancel, or close an open problem report.
+      allow update: if active() && (isAdmin() && (
+          (resource.data.status in ['submitted', 'assigned', 'en_route', 'arrived', 'quoted', 'quote_rejected']
+            && request.resource.data.status == 'cancelled'
+            && changed().hasOnly(['status', 'timeline', 'isOpen', 'cancelReason', 'updatedAt']) && oneMoreEntry())
+          || (resource.data.get('problem', {}).get('status', '') == 'open'
+            && changed().hasOnly(['problem', 'updatedAt'])
+            && request.resource.data.problem.status == 'resolved')))
+      // Chat: either party stamps the last message so the other side's live listener fires.
+      allow update: if active() && ((resource.data.customerId == uid() || resource.data.technicianId == uid())
+          && changed().hasOnly(['lastMessageAt', 'updatedAt']))
+
+      // The exact address: only the customer, the technician who won the job, and admins.
+      match /private/{doc} {
+        allow read: if active() && (
+          get(/databases/$(database)/documents/service_requests/$(id)).data.customerId == uid()
+          || get(/databases/$(database)/documents/service_requests/$(id)).data.technicianId == uid()
+          || isAdmin());
+        allow create: if active()
+          && getAfter(/databases/$(database)/documents/service_requests/$(id)).data.customerId == uid()
+          && request.resource.data.keys().hasOnly(['details', 'landmark', 'lat', 'lng', 'customerPhone', 'createdAt'])
+          && request.resource.data.customerPhone == userDoc().phone
+          && request.resource.data.details is string && request.resource.data.details.size() >= 5;
+      }
+
+      match /messages/{m} {
+        allow read: if active() && (
+          get(/databases/$(database)/documents/service_requests/$(id)).data.customerId == uid()
+          || get(/databases/$(database)/documents/service_requests/$(id)).data.technicianId == uid()
+          || isAdmin());
+        allow create: if active()
+          && request.resource.data.senderId == uid()
+          && request.resource.data.keys().hasOnly(['senderId', 'text', 'at'])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
+          && get(/databases/$(database)/documents/service_requests/$(id)).data.technicianId != null
+          && get(/databases/$(database)/documents/service_requests/$(id)).data.isOpen == true
+          && (get(/databases/$(database)/documents/service_requests/$(id)).data.customerId == uid()
+            || get(/databases/$(database)/documents/service_requests/$(id)).data.technicianId == uid());
+      }
+    }
+
+    // ---- Technician applications ---------------------------------------------------------
+    match /technician_applications/{id} {
+      allow read: if active() && (id == uid() || isAdmin());
+      // Queried by admins to list who can take a job; technicians read only their own.
+      allow create: if active() && id == uid() && userDoc().role == 'technician'
+        && request.resource.data.userId == uid()
+        && request.resource.data.status == 'pending_review'
+        && request.resource.data.fullName is string
+        && request.resource.data.fullName.size() >= 3 && request.resource.data.fullName.size() <= 80
+        && request.resource.data.specialtyIds.size() > 0 && request.resource.data.areaIds.size() > 0
+        && request.resource.data.documents.size() <= 5
+        && request.resource.data.history.size() == 1;
+      allow update: if active() && (
+        // Availability switch (approved technicians).
+        (id == uid() && resource.data.status == 'approved'
+          && changed().hasOnly(['available', 'updatedAt']))
+        // Re-apply after a rejection.
+        || (id == uid() && resource.data.status == 'rejected' && request.resource.data.status == 'pending_review'
+          && request.resource.data.userId == uid()
+          && request.resource.data.history.size() == resource.data.history.size() + 1
+          && changed().hasOnly(['status', 'fullName', 'yearsOfExperience', 'bio', 'specialtyIds', 'areaIds', 'documents', 'submittedAt', 'reviewedAt', 'decisionReason', 'history', 'updatedAt']))
+        // Administrator verification (never your own application).
+        || (isAdmin() && id != uid()
+          && changed().hasOnly(['status', 'reviewedAt', 'decisionReason', 'history', 'updatedAt'])
+          && request.resource.data.history.size() == resource.data.history.size() + 1
+          && ((resource.data.status in ['pending_review', 'suspended'] && request.resource.data.status == 'approved')
+            || (resource.data.status == 'pending_review' && request.resource.data.status == 'rejected')
+            || (resource.data.status == 'approved' && request.resource.data.status == 'suspended'))));
+    }
+
+    // ---- Notifications -------------------------------------------------------------------
+    // Written by the person whose action caused the notice (a technician accepting writes the
+    // customer's notice), so the rule requires the writer to be part of the request and the
+    // recipient to be the other party; application decisions go from an admin to the applicant.
+    match /notifications/{id} {
+      allow read: if active() && resource.data.userId == uid();
+      allow update: if active() && resource.data.userId == uid() && changed().hasOnly(['read']);
+      allow create: if active()
+        && request.resource.data.keys().hasOnly(['userId', 'audience', 'type', 'requestId', 'reference', 'applicationId', 'at', 'read', 'fromId'])
+        && request.resource.data.read == false
+        && request.resource.data.fromId == uid()
+        && request.resource.data.userId != uid()
+        && (
+          (isAdmin() && request.resource.data.get('applicationId', null) != null)
+          || (request.resource.data.get('requestId', null) != null
+            && existsAfter(/databases/$(database)/documents/service_requests/$(request.resource.data.requestId))
+            && (isAdmin()
+              || (getAfter(/databases/$(database)/documents/service_requests/$(request.resource.data.requestId)).data.customerId == uid()
+                && request.resource.data.userId == getAfter(/databases/$(database)/documents/service_requests/$(request.resource.data.requestId)).data.technicianId)
+              || (getAfter(/databases/$(database)/documents/service_requests/$(request.resource.data.requestId)).data.technicianId == uid()
+                && request.resource.data.userId == getAfter(/databases/$(database)/documents/service_requests/$(request.resource.data.requestId)).data.customerId))));
+    }
+
+    // ---- Reviews, addresses, dismissed offers, media -------------------------------------
+    match /reviews/{requestId} {
+      allow read: if active();
+      allow create: if active()
+        && getAfter(/databases/$(database)/documents/service_requests/$(requestId)).data.customerId == uid()
+        && getAfter(/databases/$(database)/documents/service_requests/$(requestId)).data.status == 'completed'
+        && request.resource.data.keys().hasOnly(['requestId', 'technicianId', 'customerId', 'stars', 'createdAt'])
+        && request.resource.data.technicianId == getAfter(/databases/$(database)/documents/service_requests/$(requestId)).data.technicianId
+        && request.resource.data.customerId == uid()
+        && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5;
+    }
+    match /addresses/{id} {
+      allow read, delete: if active() && resource.data.userId == uid();
+      allow create: if active() && request.resource.data.userId == uid();
+    }
+    match /users/{id}/dismissed/{requestId} {
+      allow read, write: if active() && id == uid();
+    }
+
+    // Photos and documents are stored in Firestore as small compressed files (Cloud Storage
+    // needs a paid plan). The owner, admins, the assigned technician and, while the request is
+    // still open, approved technicians (they must see the problem) can read a request photo.
+    match /media/{id} {
+      allow read: if active() && (resource.data.ownerId == uid() || isAdmin()
+        || (resource.data.purpose == 'request_photo' && resource.data.get('requestId', null) != null
+          && exists(/databases/$(database)/documents/service_requests/$(resource.data.requestId))
+          && (get(/databases/$(database)/documents/service_requests/$(resource.data.requestId)).data.technicianId == uid()
+            || (get(/databases/$(database)/documents/service_requests/$(resource.data.requestId)).data.status == 'submitted' && isApprovedTech()))));
+      allow create: if active() && request.resource.data.ownerId == uid()
+        && request.resource.data.keys().hasOnly(['ownerId', 'purpose', 'contentType', 'byteSize', 'data', 'requestId', 'createdAt'])
+        && request.resource.data.purpose in ['request_photo', 'technician_document']
+        && request.resource.data.contentType in ['image/jpeg', 'image/png', 'application/pdf']
+        && request.resource.data.data.size() <= 800000
+        && request.resource.data.byteSize == request.resource.data.data.size()
+        && (request.resource.data.purpose == 'technician_document' ? userDoc().role == 'technician' : userDoc().role == 'customer');
+      // Attaching a photo to a request (once, by its owner).
+      allow update: if active() && resource.data.ownerId == uid() && resource.data.get('requestId', null) == null
+        && changed().hasOnly(['requestId'])
+        && getAfter(/databases/$(database)/documents/service_requests/$(request.resource.data.requestId)).data.customerId == uid();
+      allow delete: if active() && resource.data.ownerId == uid() && resource.data.get('requestId', null) == null;
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}

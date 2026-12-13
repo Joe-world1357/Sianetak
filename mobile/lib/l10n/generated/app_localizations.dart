@@ -239,7 +239,7 @@ abstract class AppLocalizations {
   /// No description provided for @signInSubtitle.
   ///
   /// In ar, this message translates to:
-  /// **'أهلاً بعودتك. ادخل برقم موبايلك وكلمة المرور.'**
+  /// **'سجّل الدخول ببريدك الإلكتروني وكلمة المرور.'**
   String get signInSubtitle;
 
   /// No description provided for @errorSessionExpired.
@@ -1037,7 +1037,7 @@ abstract class AppLocalizations {
   /// No description provided for @documentsPrivacy.
   ///
   /// In ar, this message translates to:
-  /// **'المستندات محفوظة على هذا الجهاز، ولا يطّلع عليها إلا المسؤول.'**
+  /// **'تُحفظ المستندات بشكل خاص على الإنترنت ولا يفتحها إلا مدير.'**
   String get documentsPrivacy;
 
   /// No description provided for @documentKindLabel.
@@ -2447,38 +2447,8 @@ abstract class AppLocalizations {
   /// No description provided for @localDataNote.
   ///
   /// In ar, this message translates to:
-  /// **'يعمل التطبيق بدون إنترنت. الحسابات والبيانات محفوظة على هذا الجهاز فقط، وتتشاركها كل الحسابات المسجلة عليه.'**
+  /// **'حسابك وطلباتك محفوظة على الإنترنت، فتبقى متزامنة على كل جهاز. يلزم اتصال بالإنترنت.'**
   String get localDataNote;
-
-  /// No description provided for @adminSetupPrompt.
-  ///
-  /// In ar, this message translates to:
-  /// **'مالك الجهاز؟'**
-  String get adminSetupPrompt;
-
-  /// No description provided for @adminSetupLink.
-  ///
-  /// In ar, this message translates to:
-  /// **'إعداد حساب المسؤول'**
-  String get adminSetupLink;
-
-  /// No description provided for @adminSetupTitle.
-  ///
-  /// In ar, this message translates to:
-  /// **'إعداد حساب المسؤول'**
-  String get adminSetupTitle;
-
-  /// No description provided for @adminSetupBody.
-  ///
-  /// In ar, this message translates to:
-  /// **'يمكن إنشاء أول حساب مسؤول مرة واحدة فقط على هذا الجهاز. بعدها لا يضيف مسؤولاً جديداً إلا مسؤول.'**
-  String get adminSetupBody;
-
-  /// No description provided for @adminSetupButton.
-  ///
-  /// In ar, this message translates to:
-  /// **'إنشاء حساب المسؤول'**
-  String get adminSetupButton;
 
   /// No description provided for @addAdminEntry.
   ///
@@ -2495,19 +2465,19 @@ abstract class AppLocalizations {
   /// No description provided for @addAdminBody.
   ///
   /// In ar, this message translates to:
-  /// **'سيتمكن من مراجعة الفنيين وإدارة الطلبات. أبلغه بكلمة المرور بطريقة آمنة.'**
+  /// **'اكتب البريد الإلكتروني لحساب مسجّل بالفعل. سيتمكن من مراجعة الفنيين وإدارة الطلبات.'**
   String get addAdminBody;
 
   /// No description provided for @addAdminButton.
   ///
   /// In ar, this message translates to:
-  /// **'إضافة المسؤول'**
+  /// **'تعيين كمسؤول'**
   String get addAdminButton;
 
   /// No description provided for @adminAdded.
   ///
   /// In ar, this message translates to:
-  /// **'تمت إضافة المسؤول {name}.'**
+  /// **'أصبح {name} مسؤولًا.'**
   String adminAdded(String name);
 
   /// No description provided for @changePasswordEntry.
@@ -2561,7 +2531,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutDataBody.
   ///
   /// In ar, this message translates to:
-  /// **'صيانتك نسخة تعمل محلياً بالكامل لأغراض مشروع دراسي. لا يوجد خادم: الحسابات والطلبات والرسائل والصور محفوظة في قاعدة بيانات على هذا الجهاز فقط، وكلمات المرور مخزنة كبصمة مشفرة لا يمكن استرجاعها. الإشعارات والمحادثات تصل فقط للحسابات المسجلة على نفس الجهاز، والدفع نقدي يُسجَّل يدوياً.'**
+  /// **'يحفظ «صيانتك» الحسابات والطلبات والرسائل والصور على Firebase، فيرى العملاء والفنيون والمديرون البيانات الحية نفسها. الصور والمستندات خاصة بمن يعمل على الطلب. الدفع نقدًا ويُسجَّل في التطبيق. يلزم اتصال بالإنترنت.'**
   String get aboutDataBody;
 
   /// No description provided for @gotIt.
@@ -2579,7 +2549,7 @@ abstract class AppLocalizations {
   /// No description provided for @errorInvalidCredentials.
   ///
   /// In ar, this message translates to:
-  /// **'رقم الموبايل أو كلمة المرور غير صحيحة.'**
+  /// **'البريد الإلكتروني أو كلمة المرور غير صحيحة.'**
   String get errorInvalidCredentials;
 
   /// No description provided for @errorPhoneTaken.
@@ -2597,7 +2567,7 @@ abstract class AppLocalizations {
   /// No description provided for @errorAdminExists.
   ///
   /// In ar, this message translates to:
-  /// **'يوجد حساب مسؤول بالفعل على هذا الجهاز.'**
+  /// **'يوجد مدير بالفعل.'**
   String get errorAdminExists;
 
   /// No description provided for @errorAccountDisabled.
@@ -2882,35 +2852,245 @@ abstract class AppLocalizations {
   /// **'تم إغلاق بلاغ المشكلة في الطلب {ref}'**
   String ntfProblemResolved(String ref);
 
-  /// No description provided for @eraseDeviceEntry.
+  /// No description provided for @emailLabel.
   ///
   /// In ar, this message translates to:
-  /// **'مسح كل البيانات على هذا الجهاز'**
-  String get eraseDeviceEntry;
+  /// **'البريد الإلكتروني'**
+  String get emailLabel;
 
-  /// No description provided for @eraseDeviceTitle.
+  /// No description provided for @emailInvalid.
   ///
   /// In ar, this message translates to:
-  /// **'مسح كل شيء؟'**
-  String get eraseDeviceTitle;
+  /// **'أدخل بريدًا إلكترونيًا صحيحًا.'**
+  String get emailInvalid;
 
-  /// No description provided for @eraseDeviceBody.
+  /// No description provided for @forgotPasswordLink.
   ///
   /// In ar, this message translates to:
-  /// **'سيتم حذف كل الحسابات والطلبات والرسائل والصور على هذا الجهاز، ويبدأ التطبيق من جديد كأول تثبيت. لا يمكن التراجع عن ذلك.'**
-  String get eraseDeviceBody;
+  /// **'نسيت كلمة المرور؟'**
+  String get forgotPasswordLink;
 
-  /// No description provided for @eraseDevicePasswordLabel.
+  /// No description provided for @forgotPasswordTitle.
   ///
   /// In ar, this message translates to:
-  /// **'كلمة المرور للتأكيد'**
-  String get eraseDevicePasswordLabel;
+  /// **'إعادة تعيين كلمة المرور'**
+  String get forgotPasswordTitle;
 
-  /// No description provided for @eraseDeviceConfirm.
+  /// No description provided for @forgotPasswordBody.
   ///
   /// In ar, this message translates to:
-  /// **'مسح كل شيء'**
-  String get eraseDeviceConfirm;
+  /// **'أدخل بريد حسابك وسنرسل لك رابطًا لاختيار كلمة مرور جديدة.'**
+  String get forgotPasswordBody;
+
+  /// No description provided for @sendResetLink.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال رابط إعادة التعيين'**
+  String get sendResetLink;
+
+  /// No description provided for @resetEmailSent.
+  ///
+  /// In ar, this message translates to:
+  /// **'إذا كان لهذا البريد حساب، فقد أُرسل إليه رابط إعادة التعيين. تحقق من بريدك.'**
+  String get resetEmailSent;
+
+  /// No description provided for @errorEmailTaken.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا البريد لديه حساب بالفعل. سجّل الدخول بدلًا من ذلك.'**
+  String get errorEmailTaken;
+
+  /// No description provided for @errorServiceUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'الخدمة غير متاحة حاليًا. حاول مرة أخرى بعد قليل.'**
+  String get errorServiceUnavailable;
+
+  /// No description provided for @errorTechnicianUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'توفّرك مغلق. شغّله لقبول المهام.'**
+  String get errorTechnicianUnavailable;
+
+  /// No description provided for @offlineTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنت غير متصل'**
+  String get offlineTitle;
+
+  /// No description provided for @offlineBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'يحتاج «صيانتك» إلى اتصال بالإنترنت. لا يُحفظ أي شيء حتى تعود للاتصال.'**
+  String get offlineBody;
+
+  /// No description provided for @offlineRetry.
+  ///
+  /// In ar, this message translates to:
+  /// **'حاول مرة أخرى'**
+  String get offlineRetry;
+
+  /// No description provided for @adminManageTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'المستخدمون والخدمات'**
+  String get adminManageTitle;
+
+  /// No description provided for @adminManageEntry.
+  ///
+  /// In ar, this message translates to:
+  /// **'إدارة المستخدمين والخدمات'**
+  String get adminManageEntry;
+
+  /// No description provided for @adminTabCustomers.
+  ///
+  /// In ar, this message translates to:
+  /// **'العملاء'**
+  String get adminTabCustomers;
+
+  /// No description provided for @adminTabTechnicians.
+  ///
+  /// In ar, this message translates to:
+  /// **'الفنيون'**
+  String get adminTabTechnicians;
+
+  /// No description provided for @adminTabAdmins.
+  ///
+  /// In ar, this message translates to:
+  /// **'المسؤولون'**
+  String get adminTabAdmins;
+
+  /// No description provided for @adminTabCatalog.
+  ///
+  /// In ar, this message translates to:
+  /// **'الخدمات'**
+  String get adminTabCatalog;
+
+  /// No description provided for @adminNoUsers.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد حسابات بعد.'**
+  String get adminNoUsers;
+
+  /// No description provided for @adminUserDisable.
+  ///
+  /// In ar, this message translates to:
+  /// **'إيقاف'**
+  String get adminUserDisable;
+
+  /// No description provided for @adminUserEnable.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفعيل'**
+  String get adminUserEnable;
+
+  /// No description provided for @adminUserDisabled.
+  ///
+  /// In ar, this message translates to:
+  /// **'موقوف'**
+  String get adminUserDisabled;
+
+  /// No description provided for @adminUserDisableConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'إيقاف هذا الحساب؟ سيتم تسجيل خروجه ولن يستطيع استخدام التطبيق.'**
+  String get adminUserDisableConfirm;
+
+  /// No description provided for @adminCatalogEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'دليل الخدمات فارغ.'**
+  String get adminCatalogEmpty;
+
+  /// No description provided for @adminCatalogSeed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحميل الدليل المبدئي'**
+  String get adminCatalogSeed;
+
+  /// No description provided for @adminCatalogSeeded.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم تحميل الدليل المبدئي.'**
+  String get adminCatalogSeeded;
+
+  /// No description provided for @adminAddCategory.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة قسم'**
+  String get adminAddCategory;
+
+  /// No description provided for @adminAddService.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة خدمة'**
+  String get adminAddService;
+
+  /// No description provided for @adminEdit.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل'**
+  String get adminEdit;
+
+  /// No description provided for @adminFieldSlug.
+  ///
+  /// In ar, this message translates to:
+  /// **'المعرّف (حروف إنجليزية وأرقام وشرطات)'**
+  String get adminFieldSlug;
+
+  /// No description provided for @adminFieldNameAr.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاسم (عربي)'**
+  String get adminFieldNameAr;
+
+  /// No description provided for @adminFieldNameEn.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاسم (إنجليزي)'**
+  String get adminFieldNameEn;
+
+  /// No description provided for @adminFieldDescAr.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوصف (عربي)'**
+  String get adminFieldDescAr;
+
+  /// No description provided for @adminFieldDescEn.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوصف (إنجليزي)'**
+  String get adminFieldDescEn;
+
+  /// No description provided for @adminFieldMinEgp.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر الإرشادي من (جنيه)'**
+  String get adminFieldMinEgp;
+
+  /// No description provided for @adminFieldMaxEgp.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر الإرشادي إلى (جنيه)'**
+  String get adminFieldMaxEgp;
+
+  /// No description provided for @adminFieldActive.
+  ///
+  /// In ar, this message translates to:
+  /// **'ظاهر للعملاء'**
+  String get adminFieldActive;
+
+  /// No description provided for @adminSaved.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم الحفظ.'**
+  String get adminSaved;
+
+  /// No description provided for @errorSlugTaken.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا المعرّف مستخدم بالفعل.'**
+  String get errorSlugTaken;
 }
 
 class _AppLocalizationsDelegate

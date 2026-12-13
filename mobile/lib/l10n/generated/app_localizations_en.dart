@@ -96,8 +96,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInTitle => 'Sign in';
 
   @override
-  String get signInSubtitle =>
-      'Welcome back. Use your mobile number and password.';
+  String get signInSubtitle => 'Sign in with your email and password.';
 
   @override
   String get errorSessionExpired =>
@@ -576,7 +575,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get documentsPrivacy =>
-      'Documents stay on this device and only an administrator can open them.';
+      'Documents are stored privately online and only an administrator can open them.';
 
   @override
   String get documentKindLabel => 'Document type';
@@ -1387,23 +1386,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get localDataNote =>
-      'Works offline. Accounts and data are stored only on this device and shared by every account on it.';
-
-  @override
-  String get adminSetupPrompt => 'Device owner?';
-
-  @override
-  String get adminSetupLink => 'Set up the administrator';
-
-  @override
-  String get adminSetupTitle => 'Set up the administrator';
-
-  @override
-  String get adminSetupBody =>
-      'The first administrator can be created only once on this device. After that, only an administrator can add another.';
-
-  @override
-  String get adminSetupButton => 'Create administrator';
+      'Your account and requests are saved online, so they stay in sync on every device. An internet connection is needed.';
 
   @override
   String get addAdminEntry => 'Add an administrator';
@@ -1413,14 +1396,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addAdminBody =>
-      'They\'ll be able to review technicians and manage requests. Share the password with them securely.';
+      'Enter the email of an account that is already registered. They\'ll be able to review technicians and manage requests.';
 
   @override
-  String get addAdminButton => 'Add administrator';
+  String get addAdminButton => 'Make administrator';
 
   @override
   String adminAdded(String name) {
-    return '$name was added as an administrator.';
+    return '$name is now an administrator.';
   }
 
   @override
@@ -1450,7 +1433,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutDataBody =>
-      'Sianetak is a fully local build made for a school project. There is no server: accounts, requests, messages and photos are kept in a database on this device only, and passwords are stored as salted one-way hashes. Notifications and chat reach only accounts on this same device, and payment is cash, recorded in the app.';
+      'Sianetak keeps accounts, requests, messages and photos in Firebase, so customers, technicians and administrators see the same live data. Photos and documents are private to the people working on the request. Payment is cash, recorded in the app. An internet connection is required.';
 
   @override
   String get gotIt => 'Got it';
@@ -1459,7 +1442,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabApplication => 'Application';
 
   @override
-  String get errorInvalidCredentials => 'Wrong mobile number or password.';
+  String get errorInvalidCredentials => 'Wrong email or password.';
 
   @override
   String get errorPhoneTaken =>
@@ -1471,8 +1454,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get errorAdminExists =>
-      'An administrator already exists on this device.';
+  String get errorAdminExists => 'An administrator already exists.';
 
   @override
   String get errorAccountDisabled => 'This account is disabled.';
@@ -1641,18 +1623,129 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get eraseDeviceEntry => 'Erase all data on this device';
+  String get emailLabel => 'Email';
 
   @override
-  String get eraseDeviceTitle => 'Erase everything?';
+  String get emailInvalid => 'Enter a valid email address.';
 
   @override
-  String get eraseDeviceBody =>
-      'Every account, request, message and photo on this device is deleted, and the app starts again as on first install. This can\'t be undone.';
+  String get forgotPasswordLink => 'Forgot your password?';
 
   @override
-  String get eraseDevicePasswordLabel => 'Your password, to confirm';
+  String get forgotPasswordTitle => 'Reset your password';
 
   @override
-  String get eraseDeviceConfirm => 'Erase everything';
+  String get forgotPasswordBody =>
+      'Enter your account email and we\'ll send you a link to choose a new password.';
+
+  @override
+  String get sendResetLink => 'Send reset link';
+
+  @override
+  String get resetEmailSent =>
+      'If an account exists for this email, a reset link is on its way. Check your inbox.';
+
+  @override
+  String get errorEmailTaken =>
+      'This email already has an account. Sign in instead.';
+
+  @override
+  String get errorServiceUnavailable =>
+      'The service is not reachable right now. Please try again shortly.';
+
+  @override
+  String get errorTechnicianUnavailable =>
+      'Your availability is switched off. Turn it on to accept jobs.';
+
+  @override
+  String get offlineTitle => 'You\'re offline';
+
+  @override
+  String get offlineBody =>
+      'Sianetak needs an internet connection. Nothing is saved until you are back online.';
+
+  @override
+  String get offlineRetry => 'Try again';
+
+  @override
+  String get adminManageTitle => 'Users and services';
+
+  @override
+  String get adminManageEntry => 'Manage users and services';
+
+  @override
+  String get adminTabCustomers => 'Customers';
+
+  @override
+  String get adminTabTechnicians => 'Technicians';
+
+  @override
+  String get adminTabAdmins => 'Admins';
+
+  @override
+  String get adminTabCatalog => 'Services';
+
+  @override
+  String get adminNoUsers => 'No accounts yet.';
+
+  @override
+  String get adminUserDisable => 'Disable';
+
+  @override
+  String get adminUserEnable => 'Enable';
+
+  @override
+  String get adminUserDisabled => 'Disabled';
+
+  @override
+  String get adminUserDisableConfirm =>
+      'Disable this account? They are signed out and can no longer use the app.';
+
+  @override
+  String get adminCatalogEmpty => 'The service catalog is empty.';
+
+  @override
+  String get adminCatalogSeed => 'Load the starting catalog';
+
+  @override
+  String get adminCatalogSeeded => 'Starting catalog loaded.';
+
+  @override
+  String get adminAddCategory => 'Add category';
+
+  @override
+  String get adminAddService => 'Add service';
+
+  @override
+  String get adminEdit => 'Edit';
+
+  @override
+  String get adminFieldSlug => 'Identifier (letters, digits, dashes)';
+
+  @override
+  String get adminFieldNameAr => 'Name (Arabic)';
+
+  @override
+  String get adminFieldNameEn => 'Name (English)';
+
+  @override
+  String get adminFieldDescAr => 'Description (Arabic)';
+
+  @override
+  String get adminFieldDescEn => 'Description (English)';
+
+  @override
+  String get adminFieldMinEgp => 'Indicative price from (EGP)';
+
+  @override
+  String get adminFieldMaxEgp => 'Indicative price to (EGP)';
+
+  @override
+  String get adminFieldActive => 'Visible to customers';
+
+  @override
+  String get adminSaved => 'Saved.';
+
+  @override
+  String get errorSlugTaken => 'That identifier is already used.';
 }

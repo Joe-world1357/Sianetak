@@ -1,4 +1,4 @@
-import '../../../local/local_backend.dart';
+import '../../../firebase/api_client.dart';
 import '../domain/catalog_models.dart';
 
 abstract class CatalogRepository {
@@ -7,23 +7,23 @@ abstract class CatalogRepository {
   Future<ServiceDetail> getService(String slug);
 }
 
-/// The service catalog, read from the on-device database.
-class LocalCatalogRepository implements CatalogRepository {
-  LocalCatalogRepository(this._backend);
+/// The service catalog, read from Cloud Firestore through the API.
+class FirebaseCatalogRepository implements CatalogRepository {
+  FirebaseCatalogRepository(this._api);
 
-  final LocalBackend _backend;
+  final ApiClient _api;
 
   @override
   Future<List<ServiceCategory>> listCategories() async =>
-      (await _backend.categories())
+      (await _api.list('categories'))
           .map(ServiceCategory.fromJson)
           .toList(growable: false);
 
   @override
   Future<CategoryDetail> getCategory(String slug) async =>
-      CategoryDetail.fromJson(await _backend.category(slug));
+      CategoryDetail.fromJson(await _api.map('category', {'slug': slug}));
 
   @override
   Future<ServiceDetail> getService(String slug) async =>
-      ServiceDetail.fromJson(await _backend.service(slug));
+      ServiceDetail.fromJson(await _api.map('service', {'slug': slug}));
 }

@@ -4,10 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// Signs in from the sign-in screen with the given (by default the fake account's) details.
 Future<void> signIn(
   WidgetTester tester, {
-  String phone = '01012345678',
+  String email = 'ahmed@example.com',
   String password = 'secret123',
 }) async {
-  await tester.enterText(find.byType(TextFormField).at(0), phone);
+  await tester.enterText(find.byType(TextFormField).at(0), email);
   await tester.enterText(find.byType(TextFormField).at(1), password);
   await tester.tap(find.byType(FilledButton).first);
   await tester.pumpAndSettle();

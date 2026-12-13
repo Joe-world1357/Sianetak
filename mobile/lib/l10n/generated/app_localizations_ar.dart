@@ -95,7 +95,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signInTitle => 'تسجيل الدخول';
 
   @override
-  String get signInSubtitle => 'أهلاً بعودتك. ادخل برقم موبايلك وكلمة المرور.';
+  String get signInSubtitle => 'سجّل الدخول ببريدك الإلكتروني وكلمة المرور.';
 
   @override
   String get errorSessionExpired => 'انتهت جلستك. سجّل الدخول مرة أخرى.';
@@ -568,7 +568,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get documentsPrivacy =>
-      'المستندات محفوظة على هذا الجهاز، ولا يطّلع عليها إلا المسؤول.';
+      'تُحفظ المستندات بشكل خاص على الإنترنت ولا يفتحها إلا مدير.';
 
   @override
   String get documentKindLabel => 'نوع المستند';
@@ -1374,23 +1374,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get localDataNote =>
-      'يعمل التطبيق بدون إنترنت. الحسابات والبيانات محفوظة على هذا الجهاز فقط، وتتشاركها كل الحسابات المسجلة عليه.';
-
-  @override
-  String get adminSetupPrompt => 'مالك الجهاز؟';
-
-  @override
-  String get adminSetupLink => 'إعداد حساب المسؤول';
-
-  @override
-  String get adminSetupTitle => 'إعداد حساب المسؤول';
-
-  @override
-  String get adminSetupBody =>
-      'يمكن إنشاء أول حساب مسؤول مرة واحدة فقط على هذا الجهاز. بعدها لا يضيف مسؤولاً جديداً إلا مسؤول.';
-
-  @override
-  String get adminSetupButton => 'إنشاء حساب المسؤول';
+      'حسابك وطلباتك محفوظة على الإنترنت، فتبقى متزامنة على كل جهاز. يلزم اتصال بالإنترنت.';
 
   @override
   String get addAdminEntry => 'إضافة مسؤول';
@@ -1400,14 +1384,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get addAdminBody =>
-      'سيتمكن من مراجعة الفنيين وإدارة الطلبات. أبلغه بكلمة المرور بطريقة آمنة.';
+      'اكتب البريد الإلكتروني لحساب مسجّل بالفعل. سيتمكن من مراجعة الفنيين وإدارة الطلبات.';
 
   @override
-  String get addAdminButton => 'إضافة المسؤول';
+  String get addAdminButton => 'تعيين كمسؤول';
 
   @override
   String adminAdded(String name) {
-    return 'تمت إضافة المسؤول $name.';
+    return 'أصبح $name مسؤولًا.';
   }
 
   @override
@@ -1436,7 +1420,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get aboutDataBody =>
-      'صيانتك نسخة تعمل محلياً بالكامل لأغراض مشروع دراسي. لا يوجد خادم: الحسابات والطلبات والرسائل والصور محفوظة في قاعدة بيانات على هذا الجهاز فقط، وكلمات المرور مخزنة كبصمة مشفرة لا يمكن استرجاعها. الإشعارات والمحادثات تصل فقط للحسابات المسجلة على نفس الجهاز، والدفع نقدي يُسجَّل يدوياً.';
+      'يحفظ «صيانتك» الحسابات والطلبات والرسائل والصور على Firebase، فيرى العملاء والفنيون والمديرون البيانات الحية نفسها. الصور والمستندات خاصة بمن يعمل على الطلب. الدفع نقدًا ويُسجَّل في التطبيق. يلزم اتصال بالإنترنت.';
 
   @override
   String get gotIt => 'حسناً';
@@ -1446,7 +1430,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errorInvalidCredentials =>
-      'رقم الموبايل أو كلمة المرور غير صحيحة.';
+      'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
 
   @override
   String get errorPhoneTaken =>
@@ -1458,7 +1442,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get errorAdminExists => 'يوجد حساب مسؤول بالفعل على هذا الجهاز.';
+  String get errorAdminExists => 'يوجد مدير بالفعل.';
 
   @override
   String get errorAccountDisabled => 'هذا الحساب موقوف.';
@@ -1628,18 +1612,128 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get eraseDeviceEntry => 'مسح كل البيانات على هذا الجهاز';
+  String get emailLabel => 'البريد الإلكتروني';
 
   @override
-  String get eraseDeviceTitle => 'مسح كل شيء؟';
+  String get emailInvalid => 'أدخل بريدًا إلكترونيًا صحيحًا.';
 
   @override
-  String get eraseDeviceBody =>
-      'سيتم حذف كل الحسابات والطلبات والرسائل والصور على هذا الجهاز، ويبدأ التطبيق من جديد كأول تثبيت. لا يمكن التراجع عن ذلك.';
+  String get forgotPasswordLink => 'نسيت كلمة المرور؟';
 
   @override
-  String get eraseDevicePasswordLabel => 'كلمة المرور للتأكيد';
+  String get forgotPasswordTitle => 'إعادة تعيين كلمة المرور';
 
   @override
-  String get eraseDeviceConfirm => 'مسح كل شيء';
+  String get forgotPasswordBody =>
+      'أدخل بريد حسابك وسنرسل لك رابطًا لاختيار كلمة مرور جديدة.';
+
+  @override
+  String get sendResetLink => 'إرسال رابط إعادة التعيين';
+
+  @override
+  String get resetEmailSent =>
+      'إذا كان لهذا البريد حساب، فقد أُرسل إليه رابط إعادة التعيين. تحقق من بريدك.';
+
+  @override
+  String get errorEmailTaken =>
+      'هذا البريد لديه حساب بالفعل. سجّل الدخول بدلًا من ذلك.';
+
+  @override
+  String get errorServiceUnavailable =>
+      'الخدمة غير متاحة حاليًا. حاول مرة أخرى بعد قليل.';
+
+  @override
+  String get errorTechnicianUnavailable => 'توفّرك مغلق. شغّله لقبول المهام.';
+
+  @override
+  String get offlineTitle => 'أنت غير متصل';
+
+  @override
+  String get offlineBody =>
+      'يحتاج «صيانتك» إلى اتصال بالإنترنت. لا يُحفظ أي شيء حتى تعود للاتصال.';
+
+  @override
+  String get offlineRetry => 'حاول مرة أخرى';
+
+  @override
+  String get adminManageTitle => 'المستخدمون والخدمات';
+
+  @override
+  String get adminManageEntry => 'إدارة المستخدمين والخدمات';
+
+  @override
+  String get adminTabCustomers => 'العملاء';
+
+  @override
+  String get adminTabTechnicians => 'الفنيون';
+
+  @override
+  String get adminTabAdmins => 'المسؤولون';
+
+  @override
+  String get adminTabCatalog => 'الخدمات';
+
+  @override
+  String get adminNoUsers => 'لا توجد حسابات بعد.';
+
+  @override
+  String get adminUserDisable => 'إيقاف';
+
+  @override
+  String get adminUserEnable => 'تفعيل';
+
+  @override
+  String get adminUserDisabled => 'موقوف';
+
+  @override
+  String get adminUserDisableConfirm =>
+      'إيقاف هذا الحساب؟ سيتم تسجيل خروجه ولن يستطيع استخدام التطبيق.';
+
+  @override
+  String get adminCatalogEmpty => 'دليل الخدمات فارغ.';
+
+  @override
+  String get adminCatalogSeed => 'تحميل الدليل المبدئي';
+
+  @override
+  String get adminCatalogSeeded => 'تم تحميل الدليل المبدئي.';
+
+  @override
+  String get adminAddCategory => 'إضافة قسم';
+
+  @override
+  String get adminAddService => 'إضافة خدمة';
+
+  @override
+  String get adminEdit => 'تعديل';
+
+  @override
+  String get adminFieldSlug => 'المعرّف (حروف إنجليزية وأرقام وشرطات)';
+
+  @override
+  String get adminFieldNameAr => 'الاسم (عربي)';
+
+  @override
+  String get adminFieldNameEn => 'الاسم (إنجليزي)';
+
+  @override
+  String get adminFieldDescAr => 'الوصف (عربي)';
+
+  @override
+  String get adminFieldDescEn => 'الوصف (إنجليزي)';
+
+  @override
+  String get adminFieldMinEgp => 'السعر الإرشادي من (جنيه)';
+
+  @override
+  String get adminFieldMaxEgp => 'السعر الإرشادي إلى (جنيه)';
+
+  @override
+  String get adminFieldActive => 'ظاهر للعملاء';
+
+  @override
+  String get adminSaved => 'تم الحفظ.';
+
+  @override
+  String get errorSlugTaken => 'هذا المعرّف مستخدم بالفعل.';
 }

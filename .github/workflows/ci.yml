@@ -48,9 +48,62 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
+          # Pinned like android-apk.yml: newer stable releases deprecate material.dart (analyzer infos fail CI).
+          flutter-version: 3.47.8
           channel: stable
           cache: true
       - run: flutter pub get
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze
       - run: flutter test
+
+  firebase:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: firebase/tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: firebase/tests/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npm i -g firebase-tools
+      - name: Firestore security-rules tests (Firebase emulator)
+        run: npm test
+
+  # The app's real Firestore code against the Auth + Firestore emulators with the real rules,
+  # run in headless Chrome: sign-up, verification, atomic acceptance by 3 technicians, lifecycle.
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.8
+          channel: stable
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm i -g firebase-tools
+      - run: flutter pub get
+        working-directory: mobile
+      - run: flutter gen-l10n
+        working-directory: mobile
+      - name: App operations against the emulators
+        working-directory: firebase
+        run: >
+          firebase emulators:exec --config firebase.test.json --only firestore,auth
+          --project demo-sianetak
+          "cd ../mobile && flutter test --platform chrome test/emulator"

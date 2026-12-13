@@ -90,12 +90,11 @@ class FakeCatalogRepository implements CatalogRepository {
   );
 }
 
-/// Local accounts with one scriptable user; signs in with [phone] and [password].
+/// One scriptable account; signs in with [email] and [password].
 class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({
     UserRole role = UserRole.customer,
     TechnicianStatus? technicianStatus,
-    this.adminExists = true,
     this.onboardingDone = true,
   }) : user = AppUser(
          id: 'u1',
@@ -108,26 +107,31 @@ class FakeAuthRepository implements AuthRepository {
        );
 
   static const phone = '01012345678';
+  static const email = 'ahmed@example.com';
   static const password = 'secret123';
 
   AppUser user;
   AppUser? signedIn;
   String? lastName;
   int signOutCount = 0;
-  bool adminExists;
   bool onboardingDone;
+
+  /// When true, restoring the session fails as if there were no connection.
+  bool offline = false;
   String currentPassword = password;
-  final List<AppUser> createdAdmins = [];
 
   @override
-  Future<AppUser?> currentUser({bool renew = false}) async => signedIn;
+  Future<AppUser?> currentUser({bool renew = false}) async {
+    if (offline) throw const ApiException(code: ApiException.network);
+    return signedIn;
+  }
 
   @override
   Future<AppUser> signIn({
-    required String phone,
+    required String email,
     required String password,
   }) async {
-    if (phone != FakeAuthRepository.phone || password != currentPassword) {
+    if (email != FakeAuthRepository.email || password != currentPassword) {
       throw const ApiException(code: 'INVALID_CREDENTIALS', statusCode: 401);
     }
     return signedIn = user;
@@ -137,6 +141,7 @@ class FakeAuthRepository implements AuthRepository {
   Future<AppUser> register({
     required String name,
     required String phone,
+    required String email,
     required String password,
     required AccountType type,
   }) async {
@@ -204,42 +209,10 @@ class FakeAuthRepository implements AuthRepository {
     currentPassword = next;
   }
 
-  @override
-  Future<bool> hasAdmin() async => adminExists;
+  final List<String> promoted = [];
 
   @override
-  Future<AppUser> setupAdmin({
-    required String name,
-    required String phone,
-    required String password,
-  }) async {
-    if (adminExists) {
-      throw const ApiException(code: 'ADMIN_EXISTS', statusCode: 409);
-    }
-    adminExists = true;
-    return signedIn = user = AppUser(
-      id: 'admin',
-      phone: '+2$phone',
-      name: name,
-      role: UserRole.admin,
-    );
-  }
-
-  @override
-  Future<AppUser> createAdmin({
-    required String name,
-    required String phone,
-    required String password,
-  }) async {
-    final admin = AppUser(
-      id: 'admin-${createdAdmins.length}',
-      phone: '+2$phone',
-      name: name,
-      role: UserRole.admin,
-    );
-    createdAdmins.add(admin);
-    return admin;
-  }
+  Future<void> promoteAdmin(String email) async => promoted.add(email);
 
   @override
   Future<bool> onboardingSeen() async => onboardingDone;
@@ -247,8 +220,10 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<void> markOnboardingSeen() async => onboardingDone = true;
 
+  final List<String> resetEmails = [];
+
   @override
-  Future<void> eraseDevice(String password) => throw UnimplementedError();
+  Future<void> sendPasswordReset(String email) async => resetEmails.add(email);
 }
 
 // ---------------------------------------------------------------------------
@@ -639,6 +614,39 @@ class FakeTechnicianRepository implements TechnicianRepository {
 }
 
 class FakeAdminRepository implements AdminRepository {
+  final List<Map<String, dynamic>> accounts = [];
+  final List<(String, bool)> disabledCalls = [];
+  Map<String, dynamic> catalogData = {'categories': [], 'services': []};
+  int seedCalls = 0;
+  final List<Map<String, dynamic>> savedServices = [];
+
+  @override
+  Future<List<Map<String, dynamic>>> users(String role) async => [
+    for (final u in accounts)
+      if (u['role'] == role) u,
+  ];
+
+  @override
+  Future<void> setUserDisabled(String userId, {required bool disabled}) async {
+    disabledCalls.add((userId, disabled));
+    for (final u in accounts) {
+      if (u['id'] == userId) u['disabled'] = disabled;
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> catalog() async => catalogData;
+
+  @override
+  Future<void> saveCategory(Map<String, dynamic> category) async {}
+
+  @override
+  Future<void> saveService(Map<String, dynamic> service) async =>
+      savedServices.add(service);
+
+  @override
+  Future<void> seedCatalog() async => seedCalls++;
+
   FakeAdminRepository([List<ReviewApplication>? applications])
     : applications = applications ?? [];
 

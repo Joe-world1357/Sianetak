@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/ui.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import '../../../local/local_backend.dart';
+import '../domain/password_policy.dart';
 import '../domain/egypt_phone.dart';
 
 /// Shared layout for the sign-in and sign-up screens: a top-aligned column of at most 440 pt.
@@ -115,6 +115,39 @@ class PhoneField extends StatelessWidget {
   }
 }
 
+/// Email input; the account's sign-in name.
+class EmailField extends StatelessWidget {
+  const EmailField({super.key, required this.controller, this.onSubmitted});
+
+  final TextEditingController controller;
+  final ValueChanged<String>? onSubmitted;
+
+  static final _pattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+  static bool isValid(String v) => _pattern.hasMatch(v.trim());
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return TextFormField(
+      controller: controller,
+      keyboardType: TextInputType.emailAddress,
+      textInputAction: TextInputAction.next,
+      textDirection: TextDirection.ltr,
+      autofillHints: const [AutofillHints.email],
+      maxLength: 120,
+      decoration: InputDecoration(
+        labelText: l10n.emailLabel,
+        hintText: 'name@example.com',
+        hintTextDirection: TextDirection.ltr,
+        prefixIcon: const Icon(Icons.alternate_email_rounded),
+        counterText: '',
+      ),
+      validator: (v) => isValid(v ?? '') ? null : l10n.emailInvalid,
+      onFieldSubmitted: onSubmitted,
+    );
+  }
+}
+
 /// Password input with a show/hide toggle. [strict] applies the sign-up password policy.
 class PasswordField extends StatefulWidget {
   const PasswordField({
@@ -180,7 +213,7 @@ class _PasswordFieldState extends State<PasswordField> {
         if (widget.matches != null && value != widget.matches!.text) {
           return l10n.passwordMismatch;
         }
-        if (widget.strict && !LocalBackend.isStrongPassword(value)) {
+        if (widget.strict && !isStrongPassword(value)) {
           return l10n.passwordRules;
         }
         return null;

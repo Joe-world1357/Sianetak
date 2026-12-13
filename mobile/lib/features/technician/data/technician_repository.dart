@@ -1,4 +1,4 @@
-import '../../../local/local_backend.dart';
+import '../../../firebase/api_client.dart';
 import '../../requests/domain/request_models.dart';
 import '../domain/technician_models.dart';
 
@@ -8,25 +8,28 @@ abstract class TechnicianRepository {
   Future<List<ServiceArea>> serviceAreas();
 }
 
-class LocalTechnicianRepository implements TechnicianRepository {
-  LocalTechnicianRepository(this._backend);
+class FirebaseTechnicianRepository implements TechnicianRepository {
+  FirebaseTechnicianRepository(this._api);
 
-  final LocalBackend _backend;
+  final ApiClient _api;
 
   @override
   Future<OwnApplicationState> getOwn() async =>
-      OwnApplicationState.fromJson(await _backend.ownApplication());
+      OwnApplicationState.fromJson(await _api.map('ownApplication'));
 
   @override
   Future<TechnicianApplication> submit(ApplicationSubmission submission) async {
-    final json = await _backend.submitApplication(submission.toJson());
+    final json = await _api.map('submitApplication', {
+      'body': submission.toJson(),
+    });
     return TechnicianApplication.fromJson(
       json['application'] as Map<String, dynamic>,
     );
   }
 
   @override
-  Future<List<ServiceArea>> serviceAreas() async => (await _backend.areas())
-      .map(ServiceArea.fromJson)
-      .toList(growable: false);
+  Future<List<ServiceArea>> serviceAreas() async =>
+      (await _api.list('areas'))
+          .map(ServiceArea.fromJson)
+          .toList(growable: false);
 }

@@ -12,10 +12,7 @@ enum RegisterMode {
   /// Self-service sign-up: customer or technician.
   signUp,
 
-  /// One-time creation of this device's first administrator.
-  adminSetup,
-
-  /// An administrator adding another administrator.
+  /// An administrator giving another existing account the administrator role (by email).
   addAdmin,
 }
 
@@ -33,6 +30,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _phone = TextEditingController();
+  final _email = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
   AccountType _type = AccountType.customer;
@@ -43,6 +41,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void dispose() {
     _name.dispose();
     _phone.dispose();
+    _email.dispose();
     _password.dispose();
     _confirm.dispose();
     super.dispose();
@@ -66,23 +65,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
           await auth.register(
             name: name,
             phone: _phone.text,
+            email: _email.text,
             password: _password.text,
             type: _type,
           );
-        case RegisterMode.adminSetup:
-          await auth.setupAdmin(
-            name: name,
-            phone: _phone.text,
-            password: _password.text,
-          );
         case RegisterMode.addAdmin:
-          await auth.createAdmin(
-            name: name,
-            phone: _phone.text,
-            password: _password.text,
-          );
+          final email = _email.text.trim();
+          await auth.promoteAdmin(email);
           messenger.showSnackBar(
-            SnackBar(content: Text(l10n.adminAdded(name))),
+            SnackBar(content: Text(l10n.adminAdded(email))),
           );
       }
       // Signing up switches the root to the new account's home; close this screen.
@@ -103,11 +94,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
         l10n.registerTitle,
         l10n.registerSubtitle,
         l10n.registerButton,
-      ),
-      RegisterMode.adminSetup => (
-        l10n.adminSetupTitle,
-        l10n.adminSetupBody,
-        l10n.adminSetupButton,
       ),
       RegisterMode.addAdmin => (
         l10n.addAdminTitle,
@@ -149,41 +135,47 @@ class _RegisterScreenState extends State<RegisterScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextFormField(
-                  controller: _name,
-                  textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.name],
-                  maxLength: 80,
-                  decoration: InputDecoration(
-                    labelText: l10n.profileNameLabel,
-                    hintText: l10n.profileNameHint,
-                    prefixIcon: const Icon(Icons.person_outline_rounded),
-                    counterText: '',
+                if (widget.mode != RegisterMode.addAdmin) ...[
+                  TextFormField(
+                    controller: _name,
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.name],
+                    maxLength: 80,
+                    decoration: InputDecoration(
+                      labelText: l10n.profileNameLabel,
+                      hintText: l10n.profileNameHint,
+                      prefixIcon: const Icon(Icons.person_outline_rounded),
+                      counterText: '',
+                    ),
+                    validator: (v) => (v?.trim().length ?? 0) < 2
+                        ? l10n.profileNameInvalid
+                        : null,
                   ),
-                  validator: (v) => (v?.trim().length ?? 0) < 2
-                      ? l10n.profileNameInvalid
-                      : null,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                PhoneField(controller: _phone),
-                const SizedBox(height: AppSpacing.md),
-                PasswordField(
-                  controller: _password,
-                  label: l10n.passwordLabel,
-                  helper: l10n.passwordRules,
-                  strict: true,
-                  newPassword: true,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                PasswordField(
-                  controller: _confirm,
-                  label: l10n.passwordConfirmLabel,
-                  matches: _password,
-                  newPassword: true,
-                  action: TextInputAction.done,
-                  onSubmitted: (_) => _submit(),
-                ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
+                EmailField(controller: _email),
+                if (widget.mode != RegisterMode.addAdmin) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  PhoneField(controller: _phone),
+                  const SizedBox(height: AppSpacing.md),
+                  PasswordField(
+                    controller: _password,
+                    label: l10n.passwordLabel,
+                    helper: l10n.passwordRules,
+                    strict: true,
+                    newPassword: true,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  PasswordField(
+                    controller: _confirm,
+                    label: l10n.passwordConfirmLabel,
+                    matches: _password,
+                    newPassword: true,
+                    action: TextInputAction.done,
+                    onSubmitted: (_) => _submit(),
+                  ),
+                ],
               ],
             ),
           ),
