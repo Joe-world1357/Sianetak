@@ -1,0 +1,82 @@
+rules_version = '2';
+
+// Sianetak Firestore rules.
+//
+// Principle: the app READS Firestore directly (live listeners) but never WRITES business data.
+// Every change goes through the `api` Cloud Function, which authenticates the caller, checks
+// the role and the state transition, and writes atomically. Clients therefore cannot edit
+// roles, assign requests, change statuses or verify technicians, whatever they send.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && me().role == 'admin' && me().get('disabled', false) != true;
+    }
+    function active() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && me().get('disabled', false) != true;
+    }
+
+    // Profiles: the owner and admins read; nobody writes from the client (roles can't be edited).
+    match /users/{uid} {
+      allow read: if active() && (request.auth.uid == uid || isAdmin());
+    }
+    match /phones/{p} { allow read, write: if false; }
+    match /idempotency/{k} { allow read, write: if false; }
+
+    // Whether first-run admin setup is still available.
+    match /meta/app { allow read: if true; allow write: if false; }
+
+    // Catalog: any signed-in account reads; changes only through admin operations.
+    match /service_categories/{id} { allow read: if active(); }
+    match /services/{id} { allow read: if active(); }
+    match /areas/{id} { allow read: if active(); }
+
+    // Requests: the customer, the assigned technician and admins. Offered technicians read
+    // through the API (the exact address stays hidden until they win the job).
+    match /service_requests/{id} {
+      allow read: if active() && (resource.data.customerId == request.auth.uid
+        || resource.data.technicianId == request.auth.uid || isAdmin());
+      match /messages/{m} {
+        allow read: if active() && (
+          get(/databases/$(database)/documents/service_requests/$(id)).data.customerId == request.auth.uid
+          || get(/databases/$(database)/documents/service_requests/$(id)).data.technicianId == request.auth.uid
+          || isAdmin());
+      }
+    }
+
+    // Offers: each technician sees only their own (this is the real-time "new request" feed).
+    match /request_offers/{id} {
+      allow read: if active() && (resource.data.technicianId == request.auth.uid || isAdmin());
+    }
+
+    match /notifications/{id} {
+      allow read: if active() && resource.data.userId == request.auth.uid;
+    }
+
+    match /technician_applications/{id} {
+      allow read: if active() && (id == request.auth.uid || isAdmin());
+    }
+
+    match /addresses/{id} {
+      allow read: if active() && resource.data.userId == request.auth.uid;
+    }
+
+    match /reviews/{id} {
+      allow read: if active() && (resource.data.customerId == request.auth.uid
+        || resource.data.technicianId == request.auth.uid || isAdmin());
+    }
+
+    match /media/{id} {
+      allow read: if active() && (resource.data.ownerId == request.auth.uid
+        || request.auth.uid in resource.data.readers || isAdmin());
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}
